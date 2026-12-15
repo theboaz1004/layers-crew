@@ -20,7 +20,7 @@ create table public.settings (
   ai_ideas boolean not null default false,
   labor_target numeric(4,3) not null default 0.300,
   min_staff int[] not null default '{3,3,3,3,3,4,4}',   -- 월~일
-  join_code text not null default upper(substr(encode(gen_random_bytes(6), 'hex'), 1, 8)),
+  join_code text not null default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8)),
   setup_done boolean not null default false
 );
 insert into public.settings default values;
