@@ -67,7 +67,7 @@ export function initLive() {
   const o = { ...s };
   useStore.setState({
     login: (w) => { if (w.role === 'guest') void logout(); else o.login(w); },
-    approve: (id, role, wage) => { o.approve(id, role, wage); send(() => api.rpc('approve_staff', { staff: id, new_role: role, wage })); },
+    approve: (id, role, wage) => { o.approve(id, role, wage); send(() => api.rpc('approve_staff', { staff: id, new_role: role, wage: wage > 0 ? wage : null })); },
     reject: (id) => { o.reject(id); send(() => api.rpc('reject_staff', { staff: id })); },
     retire: (id) => { o.retire(id); send(() => api.rpc('retire_staff', { staff: id })); },
     resetPw: ((id: string) => api.rpc('reset_staff_password', { staff: id }).then((pw) => { soon(); return pw as string; })) as never,

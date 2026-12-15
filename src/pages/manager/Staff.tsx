@@ -47,14 +47,14 @@ export function StaffList() {
         <Link key={p.id} to={`/m/staff/${p.id}`} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
           <Avatar name={p.name} color={p.color} size={38} />
           <div className="min-w-0 flex-1"><b className="text-[15px]">{p.name}</b><div className="text-[13px] text-sub">{ROLE[p.role]} · {p.joinedAt ? `${md(p.joinedAt)} 입사` : ''}</div></div>
+          {!p.wage && <Chip tone="warn">급여 미설정</Chip>}
           {alerts.some((a) => a.s.id === p.id) && <i className="h-2 w-2 rounded-full bg-warn" />}
         </Link>))}</Card>
       {retired.length > 0 && <><Title>퇴사 {retired.length}</Title><Card className="py-1">{retired.map((p) => <Row key={p.id} left={p.name} sub={`${p.retiredAt} 퇴사 · 근무 기록 3년 보관`} />)}</Card></>}
       <Sheet open={!!target} onClose={() => setAp(null)} title={target ? `${target.name}님 승인` : ''}>
         <div className="mb-4"><Seg items={[{ v: 'part', l: '아르바이트' }, { v: 'full', l: '정규' }, ...(canMgr ? [{ v: 'manager' as const, l: '점장' }] : [])]} value={f.role} onChange={(v) => setF({ role: v, wage: v === 'part' ? '10320' : v === 'manager' ? '3000000' : '2300000' })} /></div>
-        <Field label={f.role === 'part' ? '시급 (원)' : '월급 (원)'} hint={f.role === 'part' ? '2026년 최저시급 10,320원' : undefined}><input className={inputCls} inputMode="numeric" value={f.wage} onChange={(e) => setF({ ...f, wage: e.target.value.replace(/\D/g, '') })} /></Field>
-        <p className="mb-4 text-[13px] text-sub">승인하면 {target?.name}님에게 알림이 가고 바로 앱을 쓸 수 있어요. 급여는 직원에게 보이지 않아요.</p>
-        <Btn kind="primary" size="lg" disabled={!f.wage} onClick={() => { if (!target) return; s.approve(target.id, f.role, Number(f.wage)); setAp(null); show(`${target.name}님을 승인했어요`); }}>승인하기</Btn>
+        <p className="mb-4 text-[13px] text-sub">승인하면 {target?.name}님이 바로 앱을 쓸 수 있어요. 시급·월급은 승인 뒤 직원 정보에서 따로 정해요.</p>
+        <Btn kind="primary" size="lg" onClick={() => { if (!target) return; s.approve(target.id, f.role, 0); setAp(null); show(`${target.name}님을 승인했어요`); }}>승인하기</Btn>
       </Sheet>
     </Page>
   );
@@ -85,8 +85,10 @@ export function StaffDetail() {
       <div className="flex items-center gap-4"><Avatar name={p.name} color={p.color} size={60} /><div><h1 className="text-[24px] font-bold">{p.name}</h1><span className="text-[14px] text-sub">{ROLE[p.role]} · {p.phone}</span></div></div>
       <div className="mt-5 grid grid-cols-2 gap-2">
         <Card className="p-4"><span className="text-[13px] text-sub">이번 달 근무</span><b className="mt-1 block text-[20px]">{dur(mh.min)}</b><span className="text-[12px] text-faint">{mh.days}일</span></Card>
-        <Card className="p-4"><span className="text-[13px] text-sub">예상 급여 (참고)</span><b className="num mt-1 block text-[20px]">{won(pay(p, mh.min))}</b><span className="text-[12px] text-faint">{p.role === 'part' ? `시급 ${p.wage.toLocaleString()}원` : '월급'}</span></Card>
+        <Card className="p-4"><span className="text-[13px] text-sub">예상 급여 (참고)</span><b className="num mt-1 block text-[20px]">{p.wage ? won(pay(p, mh.min)) : '—'}</b><span className="text-[12px] text-faint">{!p.wage ? '급여 미설정' : p.role === 'part' ? `시급 ${p.wage.toLocaleString()}원` : '월급'}</span></Card>
       </div>
+      <Title>급여 <span className="text-[13px] font-medium text-sub">직원에게는 보이지 않아요</span></Title>
+      <WageBox p={p} />
       <Title>서류</Title>
       <Card className="py-1">{date('보건증 만료', 'healthCert')}{date('근로계약 종료', 'contract')}{date('수습 종료', 'probationEnd')}</Card>
       <Btn kind="soft" size="sm" className="mt-2" onClick={() => show(LIVE ? '사진 올리기는 다음 단계에서 열어요' : '체험판에서는 사진을 저장하지 않아요')}>계약서·보건증 사진 올리기</Btn>
@@ -111,5 +113,19 @@ export function StaffDetail() {
         <Btn kind="danger" size="lg" className="mt-5" onClick={() => { s.retire(p.id); setBye(false); show('퇴사 처리했어요'); nav('/m/staff'); }}>퇴사 처리하기</Btn>
       </Sheet>
     </Page>
+  );
+}
+
+function WageBox({ p }: { p: import('../../data/seed').Staff }) {
+  const s = useStore(); const show = useToast((x) => x.show);
+  const [v, setV] = useState(p.wage ? String(p.wage) : '');
+  const part = p.role === 'part';
+  return (
+    <Card>
+      <Field label={part ? '시급 (원)' : '월급 (원)'} hint={part ? '2026년 최저시급 10,320원' : undefined}>
+        <input className={inputCls} inputMode="numeric" value={v} placeholder={part ? '예: 10320' : '예: 2500000'} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} />
+      </Field>
+      <Btn kind="primary" disabled={!v || Number(v) === p.wage} onClick={() => { s.updateStaff({ ...p, wage: Number(v) }); show('급여를 저장했어요'); }}>저장</Btn>
+    </Card>
   );
 }

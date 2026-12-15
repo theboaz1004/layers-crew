@@ -14,7 +14,7 @@ export function Payroll() {
   const rows = people.map((p) => { const h = monthHours(p.id, s.shifts, s.att, mon); return { p, h, amt: pay(p, h.min) }; }).filter((r) => r.h.min > 0 || r.p.status === 'active');
   const csv = () => {
     const head = ['이름', '구분', '근무일', '근무시간(분)', '근무시간', '시급/월급', '예상 금액(참고)', '수정된 기록'];
-    const lines = rows.map(({ p, h, amt }) => [p.name, ROLE[p.role], h.days, h.min, (h.min / 60).toFixed(1), p.wage, Math.round(amt), s.att.filter((a) => a.staffId === p.id && a.date.startsWith(mon) && a.edits.length).length].join(','));
+    const lines = rows.map(({ p, h, amt }) => [p.name, ROLE[p.role], h.days, h.min, (h.min / 60).toFixed(1), p.wage || '미설정', p.wage ? Math.round(amt) : '', s.att.filter((a) => a.staffId === p.id && a.date.startsWith(mon) && a.edits.length).length].join(','));
     const url = URL.createObjectURL(new Blob(['﻿' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = `레이어스_급여자료_${mon}.csv`; a.click(); URL.revokeObjectURL(url);
     show('엑셀 파일을 내려받았어요');
@@ -25,7 +25,7 @@ export function Payroll() {
       <Card className="mt-4 py-1">{rows.map(({ p, h, amt }) => (
         <div key={p.id} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
           <div className="min-w-0 flex-1"><b className="text-[15px]">{p.name}</b> <span className="text-[12px] text-faint">{ROLE[p.role]}{p.status === 'retired' ? ' · 퇴사' : ''}</span><div className="text-[13px] text-sub">{h.days}일 · {dur(h.min)}</div></div>
-          <div className="num text-right"><b className="text-[15px]">{won(amt)}</b><div className="text-[12px] text-faint">{p.role === 'part' ? `시급 ${p.wage.toLocaleString()}` : '월급'}</div></div>
+          <div className="num text-right"><b className="text-[15px]">{p.wage ? won(amt) : '—'}</b><div className="text-[12px] text-faint">{!p.wage ? '급여 미설정' : p.role === 'part' ? `시급 ${p.wage.toLocaleString()}` : '월급'}</div></div>
         </div>))}</Card>
       <Btn kind="primary" size="lg" className="mt-4" onClick={csv}><Download size={18} />엑셀로 내려받기</Btn>
       <Demo>금액은 참고값이에요. 주휴수당·가산수당·공제는 세무사 기준으로 계산해요. 엑셀에는 직원별 근무일, 근무시간, 수정된 기록 수가 들어가요. 직원에게 근무시간·예상 급여를 보일지는 설정에서 정해요.</Demo>

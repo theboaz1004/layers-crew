@@ -4,7 +4,7 @@ import { Page } from '../../components/Shell';
 import { Avatar, Card, Chip, Title } from '../../components/ui';
 import { useStore } from '../../store';
 import { useNow } from '../../lib/useNow';
-import { DOW, hm, today } from '../../lib/time';
+import { DOW, hm, today, ymd, addDays, now } from '../../lib/time';
 import { locLabel } from '../../lib/geo';
 import { flagOf, flagTone, docAlerts, lateMin } from '../../lib/derive';
 
@@ -18,13 +18,14 @@ export default function ManagerHome() {
   const missing = rows.filter((r) => r.f === '미출근');
   const reqs = s.reqs.filter((r) => r.status === '대기');
   const docs = docAlerts(s.staff).filter((x) => x.days <= 14);
-  const outside = s.att.filter((a) => a.date >= '2026-12-08' && ((a.in && a.in.loc.kind !== 'store') || (a.out && a.out.loc.kind !== 'store')));
+  const outside = s.att.filter((a) => a.date >= ymd(addDays(now(), -7)) && ((a.in && a.in.loc.kind !== 'store') || (a.out && a.out.loc.kind !== 'store')));
   const imp = s.notices.find((n) => n.important);
   const active = s.staff.filter((x) => x.status === 'active');
   const alerts = [
     pending.length > 0 && { to: '/m/staff', icon: UserPlus, tone: 'brand', t: `가입 승인 대기 ${pending.length}명`, d: pending.map((p) => p.name).join(', ') },
     missing.length > 0 && { to: '/m/schedule?tab=att', icon: BellRing, tone: 'bad', t: `미출근 ${missing.length}명`, d: missing.map((r) => `${r.p.name} ${hm(r.sh.start)} 근무 · 직원에게 알림 ${(s.att.find((a) => a.staffId === r.p.id && a.date === d)?.reminded ?? []).filter((x) => !x.includes('점장')).length}회 보냄`).join(', ') },
     reqs.length > 0 && { to: '/m/schedule?tab=req', icon: CalendarClock, tone: 'warn', t: `휴무·일정 요청 ${reqs.length}건`, d: reqs.map((r) => `${s.staff.find((x) => x.id === r.staffId)?.name} ${r.type}`).join(', ') },
+    active.some((x) => !x.wage) && { to: '/m/staff', icon: FileWarning, tone: 'warn', t: `급여 미설정 ${active.filter((x) => !x.wage).length}명`, d: active.filter((x) => !x.wage).map((x) => x.name).join(', ') + ' · 직원 정보에서 정해요' },
     docs.length > 0 && { to: '/m/staff', icon: FileWarning, tone: 'warn', t: `서류 확인 ${docs.length}건`, d: docs.slice(0, 2).map((x) => `${x.s.name} ${x.kind}${x.days > -999 ? ` ${x.days < 0 ? '만료' : x.days + '일'}` : ''}`).join(', ') },
   ].filter(Boolean) as Array<{ to: string; icon: typeof UserPlus; tone: string; t: string; d: string }>;
   const toneCls: Record<string, string> = { brand: 'bg-brand-soft text-brand-text', bad: 'bg-bad-soft text-bad', warn: 'bg-warn-soft text-warn', muted: 'bg-surface2 text-sub' };
