@@ -52,7 +52,7 @@ export function Join() {
         <Field label="비밀번호 확인" hint={f.pw2 && f.pw !== f.pw2 ? '비밀번호가 서로 달라요' : undefined}><input className={inputCls} type="password" value={f.pw2} onChange={(e) => setF({ ...f, pw2: e.target.value })} autoComplete="new-password" /></Field>
         <div className="mt-2 border-t border-line pt-1">
           {first ? <Agree k="a1" t="개인정보 수집·이용 동의 (필수)" d="시스템 관리자 계정을 만들고 로그인하기 위해 이름·휴대폰 번호를 받습니다." /> : <>
-          <Agree k="a1" t="개인정보 수집·이용 동의 (필수)" d="근무 관리와 급여 자료를 위해 이름·휴대폰 번호·근무 기록을 받습니다. 근무 기록은 법에 따라 퇴사 후 3년 보관합니다." />
+          <Agree k="a1" t="개인정보 수집·이용 동의 (필수)" d="근무 관리와 출퇴근 기록을 위해 이름·휴대폰 번호·근무 기록을 받습니다. 근무 기록은 법에 따라 퇴사 후 3년 보관합니다." />
           <Agree k="a2" t="출퇴근 확인 동의 (필수)" d="출근·퇴근 버튼을 누르는 순간에만 위치를 확인해 매장에서 눌렀는지 기록합니다. 다른 때에는 위치를 받지 않습니다." />
           </>}
         </div>

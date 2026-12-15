@@ -52,6 +52,8 @@ export function reminderText(set: Settings) {
   const f = (m: number, base: string) => (m < 0 ? `${base} ${-m}분 전` : m === 0 ? `${base} 정각` : `${base} ${m}분 후`);
   return { in: set.remindIn.map((m) => f(m, '시작')).join(' · '), out: set.remindOut.map((m) => f(m, '종료')).join(' · ') };
 }
+/** 매장 쉬는 요일인지 (설정의 0=월 … 6=일) */
+export const isClosed = (set: Settings, date: string) => (set.closedDays ?? []).includes((parse(date).getDay() + 6) % 7);
 export const shiftLabel = (s: Shift) => `${hm(s.start)} – ${hm(s.end)}`;
 
 /** 이번 달 인건비 (오늘까지). 아르바이트는 실제 근무시간 × 시급, 월급제는 경과 일수만큼 나눠 계산 */

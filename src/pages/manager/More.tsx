@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight, ListChecks, Megaphone, BookOpen, ChefHat, Receipt, PieChart, Link2, Bell, Settings2, Sparkles, FileText, RotateCcw, LogOut, Trash2, Camera } from 'lucide-react';
+import { ChevronRight, ListChecks, Megaphone, BookOpen, ChefHat, Receipt, Link2, CalendarOff, Bell, Settings2, Sparkles, FileText, RotateCcw, LogOut, Trash2, Camera } from 'lucide-react';
 import { Page } from '../../components/Shell';
 import { Avatar, Btn, Card, Chip, Field, Seg, Sheet, Title, Toggle, inputCls, cx } from '../../components/ui';
 import { useStore, useToast } from '../../store';
@@ -55,14 +55,14 @@ export function More() {
       { to: '/m/manual', i: BookOpen, l: '매뉴얼', d: '레시피·대처법·거래처' },
       { to: '/m/ideas', i: ChefHat, l: '메뉴개발', d: '오늘의 아이디어, 레시피 뉴스' },
     ] },
-    { t: '근무·급여', items: [
-      { to: '/m/more/payroll', i: Receipt, l: '급여 자료', d: '월별 근무시간, 세무사용 엑셀' },
-      { to: '/m/more/labor', i: PieChart, l: '인건비 비율', d: '토스 매출을 넣으면 계산' },
+    { t: '근무 기록', items: [
+      { to: '/m/more/records', i: Receipt, l: '출퇴근 기록 내려받기', d: '월별 출퇴근 시간, 노무사용 엑셀' },
     ] },
     { t: '설정', items: [
       { to: '/m/more/join', i: Link2, l: '가입 링크', d: '카톡으로 보내는 링크와 QR' },
-      { to: '/m/more/settings', i: Bell, l: '출퇴근·알림', d: '위치 확인, 깜빡함 알림 시간' },
-      { to: '/m/more/settings#share', i: Settings2, l: '직원에게 보일 것', d: '근무시간·예상 급여 공개' },
+      { to: '/m/more/settings', i: CalendarOff, l: '쉬는 요일·근무 시간대', d: '일요일 휴무, 오픈·마감 시간' },
+      { to: '/m/more/settings#alarm', i: Bell, l: '출퇴근·알림', d: '위치 확인, 깜빡함 알림 시간' },
+      { to: '/m/more/settings#share', i: Settings2, l: '직원에게 보일 것', d: '이번 달 근무시간 공개' },
       ...(LIVE ? [] : [{ to: '/m/setup', i: Sparkles, l: '처음 설정 다시 보기' }, { to: '/o', i: FileText, l: '대표님 요약 미리보기' }]),
     ] },
   ];

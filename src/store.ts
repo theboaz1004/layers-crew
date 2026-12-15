@@ -55,14 +55,14 @@ const fresh = (): Data => {
     stages: D.STAGES, training: D.TRAINING, sales, ideas: D.IDEAS,
     settings: { storeName: '레이어스', address: '호수공원 앞 (체험판 주소)', lat: 37.5665, lng: 126.978, radius: 100, locCheck: true,
       remindIn: [-5, 0, 5], remindOut: [0, 5], escalate: true, showHours: true, showPay: false, aiIdeas: true, laborTarget: 0.3,
-      minStaff: [3, 3, 3, 3, 3, 4, 4], demoLoc: 'store', joinCode: 'LYR-7K2Q' },
+      minStaff: [3, 3, 3, 3, 3, 4, 4], closedDays: [], demoLoc: 'store', joinCode: 'LYR-7K2Q' },
     setupDone: true, shiftTypes: D.SHIFT_TYPES,
   };
 };
 const empty = (): Data => ({
   who: { role: 'guest', staffId: '' }, staff: [], shifts: [], att: [], reqs: [], tpls: [], runs: {}, notes: [], notices: [], recipes: [], guides: [], vendors: [],
   stages: [], training: {}, sales: {}, ideas: [],
-  settings: { storeName: '레이어스', address: '', lat: 0, lng: 0, radius: 100, locCheck: true, remindIn: [-5, 0, 5], remindOut: [0, 5], escalate: true, showHours: true, showPay: false, aiIdeas: false, laborTarget: 0.3, minStaff: [3, 3, 3, 3, 3, 4, 4], demoLoc: 'real', joinCode: '' },
+  settings: { storeName: '레이어스', address: '', lat: 0, lng: 0, radius: 100, locCheck: true, remindIn: [-5, 0, 5], remindOut: [0, 5], escalate: true, showHours: true, showPay: false, aiIdeas: false, laborTarget: 0.3, minStaff: [3, 3, 3, 3, 3, 4, 4], closedDays: [6], demoLoc: 'real', joinCode: '' },
   setupDone: true, shiftTypes: [],
 });
 const uid = (p: string) => p + Math.random().toString(36).slice(2, 8);

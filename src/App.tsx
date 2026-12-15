@@ -13,7 +13,7 @@ import ManagerHome from './pages/manager/Home';
 import ManagerSchedule from './pages/manager/Schedule';
 import { StaffList, StaffDetail } from './pages/manager/Staff';
 import { More, ChecklistAdmin, Notices } from './pages/manager/More';
-import { Payroll, Labor } from './pages/manager/Money';
+import { Records } from './pages/manager/Money';
 import { Settings, JoinLink, Setup } from './pages/manager/Settings';
 import Owner from './pages/Owner';
 import { LiveRoot } from './pages/Login';
@@ -51,8 +51,8 @@ export default function App() {
         <Route path="/m/more" element={<Need role="manager"><More /></Need>} />
         <Route path="/m/more/checklists" element={<Need role="manager"><ChecklistAdmin /></Need>} />
         <Route path="/m/more/notices" element={<Need role="manager"><Notices /></Need>} />
-        <Route path="/m/more/payroll" element={<Need role="manager"><Payroll /></Need>} />
-        <Route path="/m/more/labor" element={<Need role="manager"><Labor /></Need>} />
+        <Route path="/m/more/records" element={<Need role="manager"><Records /></Need>} />
+        <Route path="/m/more/payroll" element={<Navigate to="/m/more/records" replace />} />
         <Route path="/m/more/settings" element={<Need role="manager"><Settings /></Need>} />
         <Route path="/m/more/join" element={<Need role="manager"><JoinLink /></Need>} />
         <Route path="/m/setup" element={<Need role="manager"><Setup /></Need>} />

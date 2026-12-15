@@ -6,7 +6,7 @@ import { Avatar, Btn, Card, Chip, Field, Seg, Sheet, inputCls, cx, Empty } from 
 import { useStore, useToast } from '../../store';
 import { addDays, DOW, parse, startOfWeek, today, ymd, md, hm, toMin, now, dur } from '../../lib/time';
 import { locLabel } from '../../lib/geo';
-import { flagOf, flagTone, lateMin, weekPlanned } from '../../lib/derive';
+import { flagOf, flagTone, lateMin, weekPlanned, isClosed } from '../../lib/derive';
 import type { Shift } from '../../data/seed';
 
 type Tab = 'roster' | 'req' | 'att';
@@ -33,7 +33,8 @@ function Roster() {
   const find = (sid: string, d: string) => s.shifts.find((x) => x.staffId === sid && x.date === d);
   const off = (sid: string, d: string) => s.reqs.find((r) => r.staffId === sid && r.date === d && r.status === '승인' && r.type === '휴무');
   const count = (d: string) => s.shifts.filter((x) => x.date === d && people.some((p) => p.id === x.staffId)).length;
-  const need = (d: string) => s.settings.minStaff[(parse(d).getDay() + 6) % 7];
+  const shut = (d: string) => isClosed(s.settings, d);
+  const need = (d: string) => (shut(d) ? 0 : s.settings.minStaff[(parse(d).getDay() + 6) % 7]);
   const openEdit = (sid: string, d: string) => { const x = find(sid, d); setF(x ? { start: hm(x.start), end: hm(x.end), brk: x.brk, position: x.position } : { start: '10:00', end: '16:00', brk: 30, position: '홀' }); setEdit({ staffId: sid, date: d }); };
   const save = () => { if (!edit) return; s.setShift({ id: `${edit.staffId}-${edit.date}`, staffId: edit.staffId, date: edit.date, start: toMin(f.start), end: toMin(f.end), brk: f.brk, position: f.position } as Shift); setEdit(null); show('저장했어요'); };
   return (
@@ -53,7 +54,7 @@ function Roster() {
             {days.map((d) => { const c = count(d), n = need(d); return (
               <th key={d} className={cx('pb-1 text-center font-semibold', d === today() ? 'text-brand-text' : 'text-sub')}>
                 <div>{DOW[parse(d).getDay()]} <span className="num">{parse(d).getDate()}</span></div>
-                <div className="mt-1">{c < n ? <Chip tone="bad">{c}/{n}명</Chip> : <span className="num text-[11px] font-medium text-faint">{c}명</span>}</div>
+                <div className="mt-1">{shut(d) && !c ? <Chip tone="muted">쉬는 날</Chip> : c < n ? <Chip tone="bad">{c}/{n}명</Chip> : <span className="num text-[11px] font-medium text-faint">{c}명</span>}</div>
               </th>); })}
             <th className="w-[60px] text-right font-semibold text-sub">주간</th>
           </tr></thead>
@@ -62,16 +63,17 @@ function Roster() {
               <td className="pr-1"><div className="flex items-center gap-2"><Avatar name={p.name} color={p.color} size={26} /><b className="truncate text-[13px]">{p.name}</b></div></td>
               {days.map((d) => { const x = find(p.id, d), o = off(p.id, d); return (
                 <td key={d} className="p-0">
-                  <button onClick={() => openEdit(p.id, d)} className={cx('num h-[52px] w-full rounded-2xl text-[12px] leading-tight', x ? 'font-semibold text-white' : o ? 'bg-surface2 text-sub' : 'bg-surface text-faint')} style={x ? { background: p.color } : undefined}>
-                    {x ? <>{hm(x.start)}<br />{hm(x.end)}</> : o ? '휴무' : '+'}
+                  <button onClick={() => openEdit(p.id, d)} className={cx('num h-[52px] w-full rounded-2xl text-[12px] leading-tight', x ? 'font-semibold text-white' : o ? 'bg-surface2 text-sub' : shut(d) ? 'bg-surface2/60 text-faint' : 'bg-surface text-faint')} style={x ? { background: p.color } : undefined}>
+                    {x ? <>{hm(x.start)}<br />{hm(x.end)}</> : o ? '휴무' : shut(d) ? '·' : '+'}
                   </button>
                 </td>); })}
               <td className="num text-right text-[12px]"><b>{(wk / 60).toFixed(0)}h</b>{p.role === 'part' && wk >= 900 && <div className="text-[10px] text-faint">주 15h↑</div>}</td>
             </tr>); })}</tbody>
         </table>
       </div>
-      <p className="mt-3 text-[12.5px] text-sub">칸을 누르면 근무를 넣거나 고쳐요. 빨간 숫자는 최소 인원보다 적은 날이에요.</p>
+      <p className="mt-3 text-[12.5px] text-sub">칸을 누르면 근무를 넣거나 고쳐요. 빨간 숫자는 최소 인원보다 적은 날이에요. 쉬는 요일은 설정에서 바꿔요.</p>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit ? `${s.staff.find((x) => x.id === edit.staffId)?.name} · ${md(edit.date)} ${DOW[parse(edit.date).getDay()]}` : ''}>
+        {edit && shut(edit.date) && <p className="mb-3 rounded-2xl bg-warn-soft px-3.5 py-2.5 text-[13px] text-warn">매장 쉬는 날이에요. 특별히 문을 여는 날이면 그대로 넣어도 돼요.</p>}
         <div className="mb-4 flex flex-wrap gap-1.5">{s.shiftTypes.map((ty) => <button key={ty.id} onClick={() => setF({ ...f, start: ty.start, end: ty.end, brk: ty.brk })} className={cx('h-10 rounded-full px-4 text-[13px] font-semibold', f.start === ty.start && f.end === ty.end ? 'bg-ink text-bg' : 'bg-surface')}>{ty.name} {ty.start}–{ty.end}</button>)}</div>
         <div className="grid grid-cols-2 gap-2"><Field label="시작"><input type="time" className={inputCls} value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></Field><Field label="끝"><input type="time" className={inputCls} value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></Field></div>
         <div className="grid grid-cols-2 gap-2">

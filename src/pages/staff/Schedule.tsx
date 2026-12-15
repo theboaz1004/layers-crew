@@ -3,7 +3,7 @@ import { Page } from '../../components/Shell';
 import { Avatar, Btn, Card, Chip, Field, Seg, Sheet, Title, inputCls, cx } from '../../components/ui';
 import { useStore, useToast } from '../../store';
 import { addDays, DOW, parse, startOfWeek, today, ymd, md, mdDow, dur, now } from '../../lib/time';
-import { shiftLabel, monthHours, pay } from '../../lib/derive';
+import { shiftLabel, monthHours, isClosed } from '../../lib/derive';
 
 export default function StaffSchedule() {
   const s = useStore(); const show = useToast((x) => x.show);
@@ -37,8 +37,8 @@ export default function StaffSchedule() {
       <div className="mt-4"><Seg items={[{ v: 'me', l: '내 근무' }, { v: 'all', l: '매장 전체' }]} value={view} onChange={setView} /></div>
       <Card className="mt-3">
         <div className="text-[13px] text-sub">{mdDow(sel)}</div>
-        {view === 'me' ? (mine(sel) ? <><b className="num mt-1 block text-[24px] tracking-[-0.02em]">{shiftLabel(mine(sel)!)}</b><span className="text-[14px] text-sub">{mine(sel)!.position} · 휴게 {mine(sel)!.brk}분</span></> : <b className="mt-1 block text-[18px]">쉬는 날</b>)
-          : dayShifts.length === 0 ? <b className="mt-1 block text-[16px]">근무자가 없어요</b> : (
+        {view === 'me' ? (mine(sel) ? <><b className="num mt-1 block text-[24px] tracking-[-0.02em]">{shiftLabel(mine(sel)!)}</b><span className="text-[14px] text-sub">{mine(sel)!.position} · 휴게 {mine(sel)!.brk}분</span></> : <b className="mt-1 block text-[18px]">{isClosed(s.settings, sel) ? '매장 쉬는 날' : '쉬는 날'}</b>)
+          : dayShifts.length === 0 ? <b className="mt-1 block text-[16px]">{isClosed(s.settings, sel) ? '매장 쉬는 날' : '근무자가 없어요'}</b> : (
             <div className="mt-2 space-y-2.5">{dayShifts.map((x) => { const p = s.staff.find((y) => y.id === x.staffId)!; return (
               <div key={x.id} className="flex items-center gap-3"><Avatar name={p.name} color={p.color} size={30} /><span className="flex-1 text-[15px] font-medium">{p.name}{p.id === me.id && <span className="text-sub"> (나)</span>}</span><span className="num text-[14px] text-sub">{shiftLabel(x)}</span></div>); })}</div>)}
       </Card>
@@ -47,8 +47,7 @@ export default function StaffSchedule() {
           <Title>{Number(month.slice(5))}월 내 근무</Title>
           <div className="grid grid-cols-2 gap-2">
             <Card><span className="text-[13px] text-sub">근무 시간</span><b className="mt-1 block text-[22px]">{dur(mh.min)}</b></Card>
-            {s.settings.showPay ? <Card><span className="text-[13px] text-sub">예상 급여 (참고)</span><b className="num mt-1 block text-[22px]">{Math.round(pay(me, mh.min) / 1000).toLocaleString()}천원</b></Card>
-              : <Card><span className="text-[13px] text-sub">근무 일수</span><b className="mt-1 block text-[22px]">{mh.days}일</b></Card>}
+            <Card><span className="text-[13px] text-sub">근무 일수</span><b className="mt-1 block text-[22px]">{mh.days}일</b></Card>
           </div>
         </>
       )}

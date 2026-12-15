@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
-import { Minus, Plus, Copy, Share2, MapPin } from 'lucide-react';
+import { Minus, Plus, Copy, Share2, MapPin, X } from 'lucide-react';
 import { Page } from '../../components/Shell';
 import { Btn, Card, Field, Title, Toggle, inputCls, cx, Seg } from '../../components/ui';
 import { useStore, useToast } from '../../store';
@@ -15,8 +15,10 @@ function Pick({ opts, value, onChange, fmt }: { opts: number[]; value: number[];
   return <div className="flex flex-wrap gap-1.5">{opts.map((o) => { const on = value.includes(o); return <button key={o} onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o].sort((a, b) => a - b))} className={cx('h-9 rounded-full px-3.5 text-[13px] font-semibold', on ? 'bg-ink text-bg' : 'bg-bg text-sub')}>{fmt(o)}</button>; })}</div>;
 }
 export function MinStaff() {
-  const s = useStore();
-  return <div className="grid grid-cols-7 gap-1">{WEEK.map((w, i) => (
+  const s = useStore(); const closed = s.settings.closedDays ?? [];
+  return <div className="grid grid-cols-7 gap-1">{WEEK.map((w, i) => closed.includes(i) ? (
+    <div key={w} className="flex flex-col items-center justify-center rounded-2xl bg-surface2 py-2"><span className="text-[12px] text-sub">{w}</span><b className="mt-2 text-[13px] text-faint">휴무</b></div>
+  ) : (
     <div key={w} className="flex flex-col items-center rounded-2xl bg-bg py-2">
       <span className="text-[12px] text-sub">{w}</span>
       <button className="p-1 text-sub" aria-label={`${w} 늘리기`} onClick={() => { const m = [...s.settings.minStaff]; m[i] = Math.min(9, m[i] + 1); s.setSettings({ minStaff: m }); }}><Plus size={15} /></button>
@@ -25,15 +27,47 @@ export function MinStaff() {
     </div>))}</div>;
 }
 
+/** 매장 쉬는 요일 고르기 */
+export function ClosedDays() {
+  const s = useStore(); const closed = s.settings.closedDays ?? [];
+  return <div className="grid grid-cols-7 gap-1">{WEEK.map((w, i) => { const on = closed.includes(i); return (
+    <button key={w} aria-pressed={on} aria-label={`${w}요일 쉬는 날`} onClick={() => s.setSettings({ closedDays: on ? closed.filter((x) => x !== i) : [...closed, i].sort((a, b) => a - b) })}
+      className={cx('flex h-14 flex-col items-center justify-center rounded-2xl text-[13px] font-semibold', on ? 'bg-ink text-bg' : 'bg-bg text-sub')}>
+      <span>{w}</span><span className="text-[11px] font-medium opacity-80">{on ? '쉼' : '영업'}</span>
+    </button>); })}</div>;
+}
+
+/** 근무 시간대 고치기 (빼기 가능) */
+export function ShiftTypesEditor() {
+  const s = useStore(); const types = s.shiftTypes;
+  const set = (i: number, p: Partial<typeof types[number]>) => s.setShiftTypes(types.map((x, j) => j === i ? { ...x, ...p } : x));
+  return <div className="space-y-2">{types.map((t, i) => (
+    <Card key={t.id} className="flex items-center gap-2 p-3">
+      <input className="h-11 w-20 rounded-xl bg-bg px-3 text-[15px] font-semibold" value={t.name} onChange={(e) => set(i, { name: e.target.value })} aria-label="이름" />
+      <input type="time" className="h-11 min-w-0 flex-1 rounded-xl bg-bg px-2 text-[14px]" value={t.start} onChange={(e) => set(i, { start: e.target.value })} aria-label="시작" />
+      <span className="text-faint">–</span>
+      <input type="time" className="h-11 min-w-0 flex-1 rounded-xl bg-bg px-2 text-[14px]" value={t.end} onChange={(e) => set(i, { end: e.target.value })} aria-label="끝" />
+      <button className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-faint" aria-label={`${t.name} 빼기`} onClick={() => s.setShiftTypes(types.filter((_, j) => j !== i))}><X size={18} /></button>
+    </Card>))}
+    {types.length === 0 && <p className="px-1 text-[13px] text-sub">시간대가 없어요. 근무표에서 시간을 직접 넣어도 돼요.</p>}
+    <Btn kind="soft" size="sm" onClick={() => s.setShiftTypes([...types, { id: 't' + Date.now(), name: '새 근무', start: '12:00', end: '18:00', brk: 30 }])}><Plus size={14} />시간대 추가</Btn>
+  </div>;
+}
+
 export function Settings() {
   const s = useStore(); const show = useToast((x) => x.show); const st = s.settings;
   const rt = reminderText(st);
-  useEffect(() => { if (location.hash.endsWith('#share')) document.getElementById('share')?.scrollIntoView(); }, []);
+  useEffect(() => { const k = location.hash.split('#')[2]; if (k) document.getElementById(k)?.scrollIntoView(); }, []);
   const here = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition((p) => { s.setSettings({ lat: p.coords.latitude, lng: p.coords.longitude }); show('지금 위치를 매장 위치로 정했어요'); }, () => show('위치를 받을 수 없어요 · 위치 권한을 확인해 주세요')) : show('이 기기는 위치를 지원하지 않아요');
   const fmt = (base: string) => (m: number) => m < 0 ? `${-m}분 전` : m === 0 ? `${base} 정각` : `${m}분 후`;
   return (
-    <Page back title="출퇴근·알림">
-      <Title>출퇴근 위치</Title>
+    <Page back title="매장·출퇴근 설정">
+      <Title>쉬는 요일</Title>
+      <Card className="p-3"><ClosedDays /><p className="mt-2.5 px-1 text-[12.5px] text-sub">쉬는 날은 근무표에서 회색으로 보이고, 인원 부족 표시를 하지 않아요.</p></Card>
+      <Title>근무 시간대</Title>
+      <ShiftTypesEditor />
+      <p className="mt-2 px-1 text-[12.5px] text-faint">근무표에서 칸을 누를 때 고를 수 있는 시간이에요. 필요 없는 건 ✕로 빼요.</p>
+      <div id="alarm"><Title>출퇴근 위치</Title></div>
       <Card className="py-1">
         <Line t="매장에서 눌렀는지 확인" d="버튼을 누르는 순간에만 위치를 봐요"><Toggle label="위치 확인" on={st.locCheck} onChange={(v) => s.setSettings({ locCheck: v })} /></Line>
         {st.locCheck && <>
@@ -53,12 +87,10 @@ export function Settings() {
       <div id="share"><Title>직원에게 보일 것</Title></div>
       <Card className="py-1">
         <Line t="내 근무시간" d="직원이 이번 달 근무시간을 봐요"><Toggle label="근무시간 공개" on={st.showHours} onChange={(v) => s.setSettings({ showHours: v })} /></Line>
-        <Line t="예상 급여" d="꺼 두면 직원에게 금액이 보이지 않아요"><Toggle label="예상 급여 공개" on={st.showPay} onChange={(v) => s.setSettings({ showPay: v })} /></Line>
       </Card>
       <Title>그 밖에</Title>
       <Card className="py-1">
         <Line t="AI 오늘의 메뉴 아이디어" d="끄면 AI 비용이 들지 않아요"><Toggle label="AI 아이디어" on={st.aiIdeas} onChange={(v) => s.setSettings({ aiIdeas: v })} /></Line>
-        <Line t="인건비 목표" d={`${Math.round(st.laborTarget * 100)}% 이하`}><div className="flex items-center gap-1"><Btn kind="soft" size="sm" onClick={() => s.setSettings({ laborTarget: Math.max(0.15, +(st.laborTarget - 0.01).toFixed(2)) })}><Minus size={14} /></Btn><Btn kind="soft" size="sm" onClick={() => s.setSettings({ laborTarget: Math.min(0.5, +(st.laborTarget + 0.01).toFixed(2)) })}><Plus size={14} /></Btn></div></Line>
       </Card>
       <Title>요일별 최소 인원</Title>
       <Card className="p-3"><MinStaff /></Card>
@@ -98,8 +130,7 @@ export function JoinLink() {
 export function Setup() {
   const s = useStore(); const nav = useNavigate(); const show = useToast((x) => x.show);
   const [step, setStep] = useState(0); const [busy, setBusy] = useState(false);
-  const steps = ['매장', '근무 시간대', '최소 인원', '직원 초대', '체크리스트'];
-  const types = s.shiftTypes;
+  const steps = ['매장', '근무 시간대', '영업일·인원', '직원 초대', '체크리스트'];
   const next = async () => {
     if (step < steps.length - 1) { setStep(step + 1); return; }
     setBusy(true);
@@ -109,23 +140,15 @@ export function Setup() {
     <Page back tabs={false}>
       <div className="flex gap-1.5">{steps.map((t, i) => <i key={t} className={cx('h-1.5 flex-1 rounded-full', i <= step ? 'bg-brand' : 'bg-surface2')} />)}</div>
       <div className="mt-6 text-[13px] font-semibold text-sub">{step + 1}/{steps.length}</div>
-      <h1 className="mt-1 text-[27px] font-bold tracking-[-0.03em]">{['매장을 알려 주세요', '근무 시간대를 정해요', '하루에 몇 명이 필요해요?', '직원을 초대해요', '체크리스트는 준비돼 있어요'][step]}</h1>
+      <h1 className="mt-1 text-[27px] font-bold tracking-[-0.03em]">{['매장을 알려 주세요', '근무 시간대를 정해요', '쉬는 날과 필요 인원을 정해요', '직원을 초대해요', '체크리스트는 준비돼 있어요'][step]}</h1>
       <div className="mt-6">
         {step === 0 && <>
           <Field label="매장 이름"><input className={inputCls} value={s.settings.storeName} onChange={(e) => s.setSettings({ storeName: e.target.value })} /></Field>
           <Field label="주소"><input className={inputCls} value={s.settings.address} onChange={(e) => s.setSettings({ address: e.target.value })} /></Field>
           <p className="text-[13px] text-sub">출퇴근 위치 확인에 쓸 매장 위치는 매장 안에서 "출퇴근·알림" 설정의 "지금 위치로"를 한 번 누르면 정해져요.</p>
         </>}
-        {step === 1 && <div className="space-y-2">{types.map((t, i) => (
-          <Card key={t.id} className="flex items-center gap-2 p-3">
-            <input className="h-11 w-20 rounded-xl bg-bg px-3 text-[15px] font-semibold" value={t.name} onChange={(e) => s.setShiftTypes(types.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} aria-label="이름" />
-            <input type="time" className="h-11 flex-1 rounded-xl bg-bg px-2 text-[14px]" value={t.start} onChange={(e) => s.setShiftTypes(types.map((x, j) => j === i ? { ...x, start: e.target.value } : x))} aria-label="시작" />
-            <span className="text-faint">–</span>
-            <input type="time" className="h-11 flex-1 rounded-xl bg-bg px-2 text-[14px]" value={t.end} onChange={(e) => s.setShiftTypes(types.map((x, j) => j === i ? { ...x, end: e.target.value } : x))} aria-label="끝" />
-          </Card>))}
-          <Btn kind="soft" size="sm" onClick={() => s.setShiftTypes([...types, { id: 't' + Date.now(), name: '새 근무', start: '12:00', end: '18:00', brk: 30 }])}><Plus size={14} />시간대 추가</Btn>
-        </div>}
-        {step === 2 && <Card className="p-3"><MinStaff /></Card>}
+        {step === 1 && <ShiftTypesEditor />}
+        {step === 2 && <><b className="mb-2 block px-1 text-[14px]">쉬는 요일</b><Card className="p-3"><ClosedDays /></Card><b className="mb-2 mt-5 block px-1 text-[14px]">하루 최소 인원</b><Card className="p-3"><MinStaff /></Card></>}
         {step === 3 && <JoinBox />}
         {step === 4 && <div className="space-y-2">{s.tpls.map((t) => <Card key={t.id}><b className="text-[16px]">{t.name}</b><span className="ml-2 text-[13px] text-sub">{t.items.length}개 항목 · 사진 {t.items.filter((x) => x.photo).length}개</span><p className="mt-1 text-[13px] text-sub">{t.items.slice(0, 3).map((x) => x.text).join(' · ')} …</p></Card>)}<p className="px-1 text-[13px] text-sub">견본을 그대로 쓰고, 더보기 › 체크리스트에서 언제든 고칠 수 있어요.</p></div>}
       </div>

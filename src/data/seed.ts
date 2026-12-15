@@ -26,6 +26,7 @@ export interface Settings {
   remindIn: number[]; remindOut: number[]; escalate: boolean; // 근무 시작·끝 기준 분 (음수 = 전)
   showHours: boolean; showPay: boolean; aiIdeas: boolean; laborTarget: number;
   minStaff: number[]; // 월~일
+  closedDays: number[]; // 매장 쉬는 요일 (0=월 … 6=일)
   demoLoc: 'real' | 'store' | 'outside';
   joinCode: string;
 }
@@ -34,7 +35,6 @@ export const COLORS = ['#1f3d2e', '#d0843a', '#3f6fd1', '#8e59b8', '#c24b4b', '#
 
 export const SHIFT_TYPES: ShiftType[] = [
   { id: 'open', name: '오픈', start: '08:00', end: '15:00', brk: 30 },
-  { id: 'mid', name: '미들', start: '10:00', end: '16:00', brk: 30 },
   { id: 'close', name: '마감', start: '14:00', end: '21:00', brk: 30 },
 ];
 

@@ -93,7 +93,7 @@ export async function loadAll(me: Me) {
     settings: {
       storeName: S.store_name, address: S.address, lat: S.lat ?? 0, lng: S.lng ?? 0, radius: S.radius, locCheck: S.loc_check,
       remindIn: S.remind_in, remindOut: S.remind_out, escalate: S.escalate, showHours: S.show_hours, showPay: S.show_pay, aiIdeas: S.ai_ideas,
-      laborTarget: Number(S.labor_target), minStaff: S.min_staff, demoLoc: 'real', joinCode: S.join_code,
+      laborTarget: Number(S.labor_target), minStaff: S.min_staff, closedDays: S.closed_days ?? [6], demoLoc: 'real', joinCode: S.join_code,
     } as D.Settings,
     setupDone: !!S.setup_done,
     staff,
@@ -149,13 +149,35 @@ export const api = {
       else must(await db().from('checklist_items').insert({ template_id: t.id, text: it.text, photo: it.photo, sort: i }));
     }
   },
+  /** 노무사용 월별 출퇴근 기록 (화면에 없는 지난 달도 서버에서 바로 읽는다) */
+  async monthRecords(month: string) {
+    const [y, m] = month.split('-').map(Number);
+    const from = `${month}-01`, to = ymd(new Date(y, m, 0));
+    const [att, shifts] = await Promise.all([
+      db().from('attendance').select('*').gte('date', from).lte('date', to),
+      db().from('shifts').select('*').gte('date', from).lte('date', to),
+    ]);
+    type R = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const rows = must(att) as R[];
+    const ids = rows.map((a) => a.id);
+    const edits = ids.length ? must(await db().from('attendance_edits').select('*').in('attendance_id', ids)) as R[] : [];
+    return {
+      att: rows.map((a) => ({
+        staffId: a.staff_id, date: a.date,
+        in: a.in_at ? { t: localMin(a.in_at), loc: loc(a.in_loc, a.in_dist) } : undefined,
+        out: a.out_at ? { t: localMin(a.out_at), loc: loc(a.out_loc, a.out_dist) } : undefined,
+        edits: edits.filter((e) => e.attendance_id === a.id).map((e) => ({ by: e.edited_by, at: String(e.edited_at).slice(0, 16).replace('T', ' '), reason: e.reason, before: { in: e.before_in ? localMin(e.before_in) : undefined, out: e.before_out ? localMin(e.before_out) : undefined } })),
+      })) as D.Att[],
+      shifts: (must(shifts) as R[]).map((s) => ({ id: s.id, staffId: s.staff_id, date: s.date, start: tmin(s.start_time), end: tmin(s.end_time), brk: s.brk, position: s.position })) as D.Shift[],
+    };
+  },
   async saveShiftTypes(types: D.ShiftType[]) {
     must(await db().from('shift_types').delete().not('id', 'is', null));
     if (types.length) must(await db().from('shift_types').insert(types.map((t, i) => ({ name: t.name, start_time: t.start, end_time: t.end, brk: t.brk, sort: i }))));
   },
   settingsPatch(p: Partial<D.Settings>) {
     const m: Record<string, unknown> = {};
-    const map: Record<string, string> = { storeName: 'store_name', address: 'address', lat: 'lat', lng: 'lng', radius: 'radius', locCheck: 'loc_check', remindIn: 'remind_in', remindOut: 'remind_out', escalate: 'escalate', showHours: 'show_hours', showPay: 'show_pay', aiIdeas: 'ai_ideas', laborTarget: 'labor_target', minStaff: 'min_staff', joinCode: 'join_code' };
+    const map: Record<string, string> = { storeName: 'store_name', address: 'address', lat: 'lat', lng: 'lng', radius: 'radius', locCheck: 'loc_check', remindIn: 'remind_in', remindOut: 'remind_out', escalate: 'escalate', showHours: 'show_hours', showPay: 'show_pay', aiIdeas: 'ai_ideas', laborTarget: 'labor_target', minStaff: 'min_staff', closedDays: 'closed_days', joinCode: 'join_code' };
     for (const [k, v] of Object.entries(p)) if (map[k]) m[map[k]] = v;
     return m;
   },
