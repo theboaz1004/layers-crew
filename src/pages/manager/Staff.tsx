@@ -9,6 +9,7 @@ import { docAlerts, monthHours, pay } from '../../lib/derive';
 import type { Role } from '../../data/seed';
 import { LIVE } from '../../lib/time';
 import { errText } from '../../lib/supa';
+import { useLive } from '../../live';
 
 const ROLE: Record<Role, string> = { manager: '점장', full: '정규', part: '아르바이트' };
 
@@ -21,6 +22,7 @@ export function StaffList() {
   const [ap, setAp] = useState<string | null>(null);
   const [f, setF] = useState<{ role: Role; wage: string }>({ role: 'part', wage: '10320' });
   const target = s.staff.find((x) => x.id === ap);
+  const isAdmin = useLive((x) => !!x.me?.isAdmin); const canMgr = !LIVE || isAdmin; // 점장 권한은 관리자만 줄 수 있다
   return (
     <Page title="직원" right={<Link to="/m/more/join"><Btn kind="soft" size="sm"><Link2 size={15} />가입 링크</Btn></Link>}>
       {pending.length > 0 && <>
@@ -49,7 +51,7 @@ export function StaffList() {
         </Link>))}</Card>
       {retired.length > 0 && <><Title>퇴사 {retired.length}</Title><Card className="py-1">{retired.map((p) => <Row key={p.id} left={p.name} sub={`${p.retiredAt} 퇴사 · 근무 기록 3년 보관`} />)}</Card></>}
       <Sheet open={!!target} onClose={() => setAp(null)} title={target ? `${target.name}님 승인` : ''}>
-        <div className="mb-4"><Seg items={[{ v: 'part', l: '아르바이트' }, { v: 'full', l: '정규' }]} value={f.role === 'manager' ? 'full' : f.role} onChange={(v) => setF({ role: v, wage: v === 'part' ? '10320' : '2300000' })} /></div>
+        <div className="mb-4"><Seg items={[{ v: 'part', l: '아르바이트' }, { v: 'full', l: '정규' }, ...(canMgr ? [{ v: 'manager' as const, l: '점장' }] : [])]} value={f.role} onChange={(v) => setF({ role: v, wage: v === 'part' ? '10320' : v === 'manager' ? '3000000' : '2300000' })} /></div>
         <Field label={f.role === 'part' ? '시급 (원)' : '월급 (원)'} hint={f.role === 'part' ? '2026년 최저시급 10,320원' : undefined}><input className={inputCls} inputMode="numeric" value={f.wage} onChange={(e) => setF({ ...f, wage: e.target.value.replace(/\D/g, '') })} /></Field>
         <p className="mb-4 text-[13px] text-sub">승인하면 {target?.name}님에게 알림이 가고 바로 앱을 쓸 수 있어요. 급여는 직원에게 보이지 않아요.</p>
         <Btn kind="primary" size="lg" disabled={!f.wage} onClick={() => { if (!target) return; s.approve(target.id, f.role, Number(f.wage)); setAp(null); show(`${target.name}님을 승인했어요`); }}>승인하기</Btn>
