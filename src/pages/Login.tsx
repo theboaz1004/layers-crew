@@ -14,13 +14,15 @@ const Wrap = ({ children, top = 56 }: { children: React.ReactNode; top?: number 
 
 /** 실제 모드의 첫 화면: 로그인 상태에 따라 알맞은 곳으로 보낸다 */
 export function LiveRoot() {
-  const { ready, me } = useLive(); const setupDone = useStore((s) => s.setupDone);
+  const { ready, me } = useLive(); const setupDone = useStore((s) => s.setupDone); const who = useStore((s) => s.who.role);
   if (!ready) return <Wrap top={200}><Loader2 className="mx-auto animate-spin text-faint" size={28} /></Wrap>;
   if (!me) return <Login />;
   if (me.status === 'pending') return <Waiting />;
   if (me.status === 'retired') return <Retired />;
   if (me.mustChangePw) return <ChangePw />;
-  const mgr = me.role === 'manager' || me.isAdmin;
+  if (who === 'guest') return <Wrap top={200}><Loader2 className="mx-auto animate-spin text-faint" size={28} /></Wrap>;
+  // 지금 보고 있는 화면 종류(점장/직원)를 따른다. 관리자가 직원 화면을 미리 볼 때도 여기서 엇갈리지 않게.
+  const mgr = who === 'manager';
   if (mgr && !setupDone) return <Navigate to="/m/setup" replace />;
   return <Navigate to={mgr ? '/m' : '/s'} replace />;
 }

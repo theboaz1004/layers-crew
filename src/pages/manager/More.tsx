@@ -6,9 +6,38 @@ import { Avatar, Btn, Card, Chip, Field, Seg, Sheet, Title, Toggle, inputCls, cx
 import { useStore, useToast } from '../../store';
 import { today } from '../../lib/time';
 import { LIVE } from '../../lib/time';
+import { useLive, setPreview, reload } from '../../live';
+import { Eye, ShieldCheck } from 'lucide-react';
+
+/** 관리자 전용: 시스템 점검 */
+function SystemBox() {
+  const s = useStore(); const nav = useNavigate(); const show = useToast((x) => x.show);
+  const [busy, setBusy] = useState(false);
+  const d = today();
+  const active = s.staff.filter((x) => x.status === 'active');
+  const rows: Array<[string, string]> = [
+    ['앱 버전', __BUILD__],
+    ['직원', `재직 ${active.length}명 · 승인 대기 ${s.staff.filter((x) => x.status === 'pending').length}명 · 퇴사 ${s.staff.filter((x) => x.status === 'retired').length}명`],
+    ['오늘 출퇴근 기록', `${s.att.filter((a) => a.date === d && a.in).length}건 (근무 ${s.shifts.filter((x) => x.date === d).length}명)`],
+    ['매장 위치', s.settings.lat ? `정해짐 · ${s.settings.radius}m 안이면 매장` : '아직 안 정함 · 매장에서 "지금 위치로"를 눌러 주세요'],
+    ['푸시 알림', '준비 중 (아직 보내지 않아요)'],
+  ];
+  return (
+    <>
+      <Title>시스템 관리 <span className="text-[13px] font-medium text-sub">관리자만 보여요</span></Title>
+      <Card className="py-1">{rows.map(([k, v]) => (
+        <div key={k} className="flex items-start justify-between gap-3 border-b border-line py-3 last:border-0"><span className="shrink-0 text-[14px] text-sub">{k}</span><span className="text-right text-[14px] font-semibold">{v}</span></div>))}</Card>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Btn kind="soft" size="lg" disabled={busy} onClick={async () => { setBusy(true); const t = Date.now(); await reload(); setBusy(false); show(`서버 연결 정상 · ${((Date.now() - t) / 1000).toFixed(1)}초`); }}><ShieldCheck size={17} />서버 점검</Btn>
+        <Btn kind="soft" size="lg" onClick={() => { setPreview(true); nav('/', { replace: true }); }}><Eye size={17} />직원 화면 보기</Btn>
+      </div>
+    </>
+  );
+}
 
 export function More() {
   const s = useStore(); const nav = useNavigate(); const show = useToast((x) => x.show);
+  const isAdmin = useLive((x) => !!x.me?.isAdmin);
   const groups: Array<{ t: string; items: Array<{ to: string; i: typeof ListChecks; l: string; d?: string }> }> = [
     { t: '매장 운영', items: [
       { to: '/m/more/checklists', i: ListChecks, l: '체크리스트', d: '오픈·마감 항목 고치기' },
@@ -24,8 +53,7 @@ export function More() {
       { to: '/m/more/join', i: Link2, l: '가입 링크', d: '카톡으로 보내는 링크와 QR' },
       { to: '/m/more/settings', i: Bell, l: '출퇴근·알림', d: '위치 확인, 깜빡함 알림 시간' },
       { to: '/m/more/settings#share', i: Settings2, l: '직원에게 보일 것', d: '근무시간·예상 급여 공개' },
-      { to: '/m/setup', i: Sparkles, l: '처음 설정 다시 보기' },
-      { to: '/o', i: FileText, l: '대표님 요약 미리보기' },
+      ...(LIVE ? [] : [{ to: '/m/setup', i: Sparkles, l: '처음 설정 다시 보기' }, { to: '/o', i: FileText, l: '대표님 요약 미리보기' }]),
     ] },
   ];
   return (
@@ -39,6 +67,7 @@ export function More() {
               <ChevronRight size={18} className="text-faint" />
             </Link>))}</Card>
         </div>))}
+      {LIVE && isAdmin && <SystemBox />}
       {LIVE ? <Btn kind="ghost" size="lg" className="mt-6" onClick={() => { s.login({ role: 'guest', staffId: '' }); nav('/'); }}><LogOut size={17} />로그아웃</Btn> : <><Title>체험판</Title>
       <div className="grid grid-cols-2 gap-2">
         <Btn kind="soft" size="lg" onClick={() => { s.resetDemo(); s.login({ role: 'manager', staffId: 's1' }); show('견본 데이터로 되돌렸어요'); }}><RotateCcw size={17} />처음 상태로</Btn>
@@ -81,7 +110,7 @@ export function Notices() {
         <Card key={n.id}>
           <div className="flex items-center gap-2">{n.important && <Chip tone="brand">중요</Chip>}<span className="text-[12px] text-faint">{n.date}</span></div>
           <b className="mt-1.5 block text-[16px]">{n.title}</b><p className="mt-1 text-[14px] text-sub">{n.body}</p>
-          {n.important && <div className="mt-3 text-[13px]"><b>{n.readBy.length}/{active.length}명 확인</b>{unread.length > 0 && <span className="text-sub"> · 안 읽음: {unread.map((p) => p.name).join(', ')}</span>}</div>}
+          {n.important && <div className="mt-3 text-[13px]"><b>{active.filter((p) => n.readBy.includes(p.id)).length}/{active.length}명 확인</b>{unread.length > 0 && <span className="text-sub"> · 안 읽음: {unread.map((p) => p.name).join(', ')}</span>}</div>}
         </Card>); })}</div>
       <Title>인수인계 메모</Title>
       <Card className="py-1">{s.notes.map((n) => { const by = s.staff.find((x) => x.id === n.by)!; return (

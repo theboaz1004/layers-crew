@@ -10,7 +10,7 @@ const ROLE = { manager: '점장', full: '정규', part: '알바' } as const;
 export function Payroll() {
   const s = useStore(); const show = useToast((x) => x.show);
   const [mon, setMon] = useState(today().slice(0, 7));
-  const people = s.staff.filter((x) => x.status !== 'pending');
+  const people = s.staff.filter((x) => x.status === 'active' || x.status === 'retired');
   const rows = people.map((p) => { const h = monthHours(p.id, s.shifts, s.att, mon); return { p, h, amt: pay(p, h.min) }; }).filter((r) => r.h.min > 0 || r.p.status === 'active');
   const csv = () => {
     const head = ['이름', '구분', '근무일', '근무시간(분)', '근무시간', '시급/월급', '예상 금액(참고)', '수정된 기록'];

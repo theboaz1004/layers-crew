@@ -59,7 +59,7 @@ export async function loadAll(me: Me) {
   const S = must(st) as R;
   const payMap = new Map((must(pay) as R[]).map((p) => [p.staff_id, p.wage as number]));
   const staff: D.Staff[] = (must(people) as R[]).map((p) => ({
-    id: p.id, name: p.name, phone: p.phone ? String(p.phone).replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : '', role: p.role, wage: payMap.get(p.id) ?? 0, color: p.color, status: p.status,
+    id: p.id, name: p.name, phone: p.phone ? String(p.phone).replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : '', role: p.role, wage: payMap.get(p.id) ?? 0, color: p.color, status: p.is_admin && p.status === 'active' ? 'system' : p.status,
     joinedAt: p.joined_at ?? '', appliedAt: p.applied_at ? String(p.applied_at).slice(0, 16).replace('T', ' ') : undefined,
     healthCert: p.health_cert ?? undefined, contract: p.contract_end ?? undefined, probationEnd: p.probation_end ?? undefined, retiredAt: p.retired_at ?? undefined, consentLoc: true,
   }));

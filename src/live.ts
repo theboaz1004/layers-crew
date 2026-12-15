@@ -7,7 +7,10 @@ import * as D from './data/seed';
 import { today, LIVE } from './lib/time';
 import type { Loc } from './lib/geo';
 
-export const useLive = create<{ ready: boolean; me: Me | null; live: Live }>(() => ({ ready: false, me: null, live: { news: [], aiIdea: null } }));
+export const useLive = create<{ ready: boolean; me: Me | null; live: Live; preview: boolean }>(() => ({ ready: false, me: null, live: { news: [], aiIdea: null }, preview: false }));
+
+/** 관리자가 직원 화면을 미리 볼 때 */
+export function setPreview(on: boolean) { const me = useLive.getState().me; if (!me) return; useLive.setState({ preview: on }); useStore.setState({ who: { role: on ? 'staff' : 'manager', staffId: me.id } }); }
 
 const toast = (m: string) => useToast.getState().show(m);
 let reloadTimer: ReturnType<typeof setTimeout> | undefined;
@@ -24,7 +27,8 @@ export async function reload() {
       if (me.status !== 'active') { useLive.setState({ ready: true }); useStore.setState({ who: { role: 'guest', staffId: me.id } }); return; }
       const d = await loadAll(me);
       const fresh = !d.setupDone;
-      const who: Who = { role: me.role === 'manager' || me.isAdmin ? 'manager' : 'staff', staffId: me.id };
+      const mgr = me.role === 'manager' || me.isAdmin;
+      const who: Who = { role: mgr && !(me.isAdmin && useLive.getState().preview) ? 'manager' : 'staff', staffId: me.id };
       useStore.setState({
         ...d, who,
         // 처음 설정 전에는 견본 시간대·체크리스트를 보여 주고, "시작하기"를 누르면 저장한다
@@ -53,7 +57,7 @@ export async function punchLive(kind: 'in' | 'out'): Promise<Loc> {
   return loc;
 }
 
-export async function logout() { await api.signOut(); useLive.setState({ me: null }); useStore.setState({ who: { role: 'guest', staffId: '' }, staff: [], shifts: [], att: [] }); }
+export async function logout() { await api.signOut(); useLive.setState({ me: null, preview: false }); useStore.setState({ who: { role: 'guest', staffId: '' }, staff: [], shifts: [], att: [] }); }
 
 export function initLive() {
   if (!LIVE || !supa) return;

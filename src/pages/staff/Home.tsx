@@ -6,7 +6,8 @@ import { Avatar, Btn, Card, Chip, Title, Sheet, inputCls, cx } from '../../compo
 import { useStore, useToast } from '../../store';
 import { useNow } from '../../lib/useNow';
 import { DOW, hm, dur, today, mdDow, nowMin, LIVE } from '../../lib/time';
-import { punchLive } from '../../live';
+import { punchLive, useLive, setPreview } from '../../live';
+import { useNavigate } from 'react-router-dom';
 import { errText } from '../../lib/supa';
 import { locate, locLabel } from '../../lib/geo';
 import { shiftLabel } from '../../lib/derive';
@@ -15,6 +16,7 @@ export default function StaffHome() {
   const t = useNow();
   const s = useStore();
   const show = useToast((x) => x.show);
+  const preview = useLive((x) => x.preview); const nav = useNavigate();
   const me = s.staff.find((x) => x.id === s.who.staffId)!;
   const d = today(), m = nowMin();
   const sh = s.shifts.find((x) => x.staffId === me.id && x.date === d);
@@ -43,6 +45,7 @@ export default function StaffHome() {
 
   return (
     <Page title={`${me.name.slice(1)}님, 안녕하세요`} sub={`${t.getMonth() + 1}월 ${t.getDate()}일 ${DOW[t.getDay()]}요일`} right={<Link to="/s/me" aria-label="내 정보"><Avatar name={me.name} color={me.color} size={38} /></Link>}>
+      {preview && <button onClick={() => { setPreview(false); nav('/', { replace: true }); }} className="mb-4 flex w-full items-center justify-between rounded-2xl bg-warn-soft px-4 py-3 text-left text-[13.5px] font-semibold text-warn">관리자 미리 보기 중 · 누르는 버튼은 실제로 저장돼요<span className="underline">돌아가기</span></button>}
       {late && (
         <div className="mb-3 flex items-center gap-3 rounded-3xl bg-bad-soft px-5 py-4 text-bad">
           <BellRing size={20} className="shrink-0" />

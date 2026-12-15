@@ -22,8 +22,9 @@ import { Loader2 } from 'lucide-react';
 import { LIVE } from './lib/time';
 
 function Need({ role, children }: { role: 'staff' | 'manager'; children: ReactNode }) {
-  const who = useStore((s) => s.who); const ready = useLive((s) => s.ready);
-  if (LIVE && !ready) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="animate-spin text-faint" size={28} /></div>;
+  const who = useStore((s) => s.who); const ready = useLive((s) => s.ready); const me = useLive((s) => s.me);
+  // 로그인은 됐지만 아직 정보를 읽는 중이면 기다린다 (화면끼리 서로 넘기다 멈추는 것 방지)
+  if (LIVE && (!ready || (me?.status === 'active' && who.role === 'guest'))) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="animate-spin text-faint" size={28} /></div>;
   return who.role === role ? <>{children}</> : <Navigate to="/" replace />;
 }
 function ScrollTop() { const { pathname } = useLocation(); useEffect(() => { window.scrollTo(0, 0); }, [pathname]); return null; }

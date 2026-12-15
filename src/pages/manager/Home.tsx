@@ -61,7 +61,7 @@ export default function ManagerHome() {
         <Title action={<Link to="/m/more/notices">공지</Link>}>중요 공지 확인</Title>
         <Card>
           <b className="text-[15px]">{imp.title}</b>
-          <div className="mt-1 text-[13px] text-sub">{imp.readBy.length}/{active.length}명 확인</div>
+          <div className="mt-1 text-[13px] text-sub">{active.filter((p) => imp.readBy.includes(p.id)).length}/{active.length}명 확인</div>
           <div className="mt-3 flex flex-wrap gap-1.5">{active.filter((p) => !imp.readBy.includes(p.id)).map((p) => <Chip key={p.id} tone="warn">{p.name} 안 읽음</Chip>)}</div>
         </Card>
       </>}
