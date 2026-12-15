@@ -11,7 +11,7 @@ import { LIVE } from '../../lib/time';
 import { errText } from '../../lib/supa';
 import { useLive } from '../../live';
 
-const ROLE: Record<Role, string> = { manager: '점장', full: '정규', part: '아르바이트' };
+const ROLE: Record<Role, string> = { manager: '점장', full: '정규', part: '아르바이트', admin: '관리자' };
 
 export function StaffList() {
   const s = useStore(); const show = useToast((x) => x.show);

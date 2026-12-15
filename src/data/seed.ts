@@ -1,7 +1,7 @@
 import { addDays, parse, startOfWeek, ymd, toMin } from '../lib/time';
 import type { Loc } from '../lib/geo';
 
-export type Role = 'manager' | 'full' | 'part';
+export type Role = 'manager' | 'full' | 'part' | 'admin'; // admin = 시스템 관리자 (직원 아님)
 export type Status = 'pending' | 'active' | 'retired' | 'system'; // system = 시스템 관리자 (근무·급여에서 빠짐)
 export interface Staff { id: string; name: string; phone: string; role: Role; wage: number; color: string; status: Status; joinedAt: string; appliedAt?: string; healthCert?: string; contract?: string; probationEnd?: string; retiredAt?: string; tempPw?: string; consentLoc: boolean }
 export interface ShiftType { id: string; name: string; start: string; end: string; brk: number }

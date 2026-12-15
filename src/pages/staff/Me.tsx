@@ -16,7 +16,7 @@ export default function Me() {
   const doc = (label: string, date?: string) => { if (!date) return <Row left={label} right={<Chip tone="bad">미등록</Chip>} />; const n = daysBetween(today(), date); return <Row left={label} right={<span className="flex items-center gap-2">{n <= 30 && <Chip tone={n <= 7 ? 'bad' : 'warn'}>{n < 0 ? '만료' : `${n}일 남음`}</Chip>}<span className="text-sub">{md(date)}까지</span></span>} />; };
   return (
     <Page back title="내 정보">
-      <div className="flex items-center gap-4"><Avatar name={me.name} color={me.color} size={56} /><div><b className="block text-[20px]">{me.name}</b><span className="text-[14px] text-sub">{me.role === 'manager' ? '점장' : me.role === 'full' ? '정규' : '아르바이트'} · {me.phone}</span></div></div>
+      <div className="flex items-center gap-4"><Avatar name={me.name} color={me.color} size={56} /><div><b className="block text-[20px]">{me.name}</b><span className="text-[14px] text-sub">{me.role === 'admin' ? '관리자' : me.role === 'manager' ? '점장' : me.role === 'full' ? '정규' : '아르바이트'} · {me.phone}</span></div></div>
       <Title>교육 진도</Title>
       <Card className="py-1">{s.stages.map((st) => { const ok = !!tr[st.id]; return (
         <div key={st.id} className="flex items-center gap-3 border-b border-line py-3 last:border-0">

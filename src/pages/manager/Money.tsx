@@ -6,7 +6,7 @@ import { useStore, useToast } from '../../store';
 import { today, dur, won, man, DOW, parse, md, LIVE } from '../../lib/time';
 import { monthHours, pay, laborCost } from '../../lib/derive';
 
-const ROLE = { manager: '점장', full: '정규', part: '알바' } as const;
+const ROLE = { manager: '점장', full: '정규', part: '알바', admin: '관리자' } as const;
 export function Payroll() {
   const s = useStore(); const show = useToast((x) => x.show);
   const [mon, setMon] = useState(today().slice(0, 7));
