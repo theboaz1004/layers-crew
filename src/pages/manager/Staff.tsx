@@ -18,7 +18,6 @@ export function StaffList() {
   const pending = s.staff.filter((x) => x.status === 'pending');
   const active = s.staff.filter((x) => x.status === 'active');
   const retired = s.staff.filter((x) => x.status === 'retired');
-  const system = s.staff.filter((x) => x.status === 'system');
   const alerts = docAlerts(s.staff);
   const [ap, setAp] = useState<string | null>(null);
   const [f, setF] = useState<{ role: Role; wage: string }>({ role: 'part', wage: '10320' });
@@ -50,7 +49,6 @@ export function StaffList() {
           <div className="min-w-0 flex-1"><b className="text-[15px]">{p.name}</b><div className="text-[13px] text-sub">{ROLE[p.role]} · {p.joinedAt ? `${md(p.joinedAt)} 입사` : ''}</div></div>
           {alerts.some((a) => a.s.id === p.id) && <i className="h-2 w-2 rounded-full bg-warn" />}
         </Link>))}</Card>
-      {system.length > 0 && <><Title>시스템 관리자</Title><Card className="py-1">{system.map((p) => <Row key={p.id} left={<span className="flex items-center gap-2"><Avatar name={p.name} color={p.color} size={24} />{p.name}</span>} sub="점검·업데이트 담당 · 근무표·급여에는 나오지 않아요" />)}</Card></>}
       {retired.length > 0 && <><Title>퇴사 {retired.length}</Title><Card className="py-1">{retired.map((p) => <Row key={p.id} left={p.name} sub={`${p.retiredAt} 퇴사 · 근무 기록 3년 보관`} />)}</Card></>}
       <Sheet open={!!target} onClose={() => setAp(null)} title={target ? `${target.name}님 승인` : ''}>
         <div className="mb-4"><Seg items={[{ v: 'part', l: '아르바이트' }, { v: 'full', l: '정규' }, ...(canMgr ? [{ v: 'manager' as const, l: '점장' }] : [])]} value={f.role} onChange={(v) => setF({ role: v, wage: v === 'part' ? '10320' : v === 'manager' ? '3000000' : '2300000' })} /></div>
