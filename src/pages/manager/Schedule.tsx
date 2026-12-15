@@ -35,7 +35,7 @@ function Roster() {
   const count = (d: string) => s.shifts.filter((x) => x.date === d && people.some((p) => p.id === x.staffId)).length;
   const need = (d: string) => s.settings.minStaff[(parse(d).getDay() + 6) % 7];
   const openEdit = (sid: string, d: string) => { const x = find(sid, d); setF(x ? { start: hm(x.start), end: hm(x.end), brk: x.brk, position: x.position } : { start: '10:00', end: '16:00', brk: 30, position: '홀' }); setEdit({ staffId: sid, date: d }); };
-  const save = () => { if (!edit) return; s.setShift({ id: `${edit.staffId}-${edit.date}`, staffId: edit.staffId, date: edit.date, start: toMin(f.start), end: toMin(f.end), brk: f.brk, position: f.position } as Shift); setEdit(null); show('저장했어요 · 직원에게 알림을 보냈어요'); };
+  const save = () => { if (!edit) return; s.setShift({ id: `${edit.staffId}-${edit.date}`, staffId: edit.staffId, date: edit.date, start: toMin(f.start), end: toMin(f.end), brk: f.brk, position: f.position } as Shift); setEdit(null); show('저장했어요'); };
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">

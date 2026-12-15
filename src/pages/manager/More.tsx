@@ -7,7 +7,10 @@ import { useStore, useToast } from '../../store';
 import { today } from '../../lib/time';
 import { LIVE } from '../../lib/time';
 import { useLive, setPreview, reload } from '../../live';
-import { Eye, ShieldCheck } from 'lucide-react';
+import { Eye, ShieldCheck, BellRing } from 'lucide-react';
+import { PushCard } from '../../components/PushCard';
+import { api } from '../../lib/api';
+import { errText } from '../../lib/supa';
 
 /** 관리자 전용: 시스템 점검 */
 function SystemBox() {
@@ -21,7 +24,7 @@ function SystemBox() {
     ['오늘 출퇴근 기록', `${s.att.filter((a) => a.date === d && a.in).length}건 (근무 ${s.shifts.filter((x) => x.date === d).length}명)`],
     ['매장 위치', s.settings.lat ? `정해짐 · ${s.settings.radius}m 안이면 매장` : '아직 안 정함 · 매장에서 "지금 위치로"를 눌러 주세요'],
     ['매장 처음 설정', s.setupDone ? '끝남' : '점장님이 처음 로그인할 때 해요'],
-    ['푸시 알림', '준비 중 (아직 보내지 않아요)'],
+    ['푸시 알림', '1분마다 확인해서 보내요'],
   ];
   const pend = s.staff.filter((x) => x.status === 'pending');
   const mgrs = s.staff.filter((x) => x.status === 'active' && x.role === 'manager');
@@ -32,6 +35,8 @@ function SystemBox() {
       <Title>시스템 상태 <span className="text-[13px] font-medium text-sub">관리자만 보여요</span></Title>
       <Card className="py-1">{rows.map(([k, v]) => (
         <div key={k} className="flex items-start justify-between gap-3 border-b border-line py-3 last:border-0"><span className="shrink-0 text-[14px] text-sub">{k}</span><span className="text-right text-[14px] font-semibold">{v}</span></div>))}</Card>
+      <div className="mt-3"><PushCard who="manager" /></div>
+      <Btn kind="soft" size="lg" onClick={() => api.rpc('test_push').then(() => show('1분 안에 시험 알림이 와요'), (e) => show(errText(e)))}><BellRing size={17} />나에게 시험 알림 보내기</Btn>
       <div className="mt-2 grid grid-cols-2 gap-2">
         <Btn kind="soft" size="lg" disabled={busy} onClick={async () => { setBusy(true); const t = Date.now(); await reload(); setBusy(false); show(`서버 연결 정상 · ${((Date.now() - t) / 1000).toFixed(1)}초`); }}><ShieldCheck size={17} />서버 점검</Btn>
         <Btn kind="soft" size="lg" onClick={() => { setPreview(true); nav('/', { replace: true }); }}><Eye size={17} />직원 화면 보기</Btn>

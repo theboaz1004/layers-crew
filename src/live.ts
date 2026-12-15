@@ -5,6 +5,7 @@ import { api, loadAll, fetchMe, currentPos, type Me, type Live } from './lib/api
 import { useStore, useToast, type Who } from './store';
 import * as D from './data/seed';
 import { today, LIVE } from './lib/time';
+import { syncPush, dropPush } from './lib/push';
 import type { Loc } from './lib/geo';
 
 export const useLive = create<{ ready: boolean; me: Me | null; live: Live; preview: boolean }>(() => ({ ready: false, me: null, live: { news: [], aiIdea: null }, preview: false }));
@@ -18,6 +19,7 @@ let loading: Promise<void> | null = null;
 
 /** 서버에서 다시 읽어 화면을 맞춘다 */
 let again = false;
+let pushSynced = false;
 export async function reload(): Promise<void> {
   if (loading) { again = true; return loading; } // 읽는 중에 또 부르면, 끝난 뒤 한 번 더 새로 읽는다
   loading = (async () => {
@@ -37,6 +39,7 @@ export async function reload(): Promise<void> {
         tpls: fresh && !d.tpls.length ? D.CHECK_TPL : d.tpls,
       });
       useLive.setState({ live: d.live, ready: true });
+      if (!pushSynced) { pushSynced = true; void syncPush(); }
     } catch (e) { toast(errText(e)); useLive.setState({ ready: true }); }
     finally { loading = null; }
     if (again) { again = false; await reload(); }
@@ -59,7 +62,7 @@ export async function punchLive(kind: 'in' | 'out'): Promise<Loc> {
   return loc;
 }
 
-export async function logout() { await api.signOut(); useLive.setState({ me: null, preview: false }); useStore.setState({ who: { role: 'guest', staffId: '' }, staff: [], shifts: [], att: [] }); }
+export async function logout() { pushSynced = false; await dropPush(); await api.signOut(); useLive.setState({ me: null, preview: false }); useStore.setState({ who: { role: 'guest', staffId: '' }, staff: [], shifts: [], att: [] }); }
 
 export function initLive() {
   if (!LIVE || !supa) return;

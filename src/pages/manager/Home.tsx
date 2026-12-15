@@ -4,9 +4,11 @@ import { Page } from '../../components/Shell';
 import { Avatar, Card, Chip, Title } from '../../components/ui';
 import { useStore } from '../../store';
 import { useNow } from '../../lib/useNow';
-import { DOW, hm, today, ymd, addDays, now } from '../../lib/time';
+import { DOW, hm, today, ymd, addDays, now, LIVE } from '../../lib/time';
 import { locLabel } from '../../lib/geo';
 import { flagOf, flagTone, docAlerts, lateMin } from '../../lib/derive';
+import { PushCard } from '../../components/PushCard';
+import { useLive } from '../../live';
 
 export default function ManagerHome() {
   const t = useNow(); const s = useStore();
@@ -21,6 +23,7 @@ export default function ManagerHome() {
   const outside = s.att.filter((a) => a.date >= ymd(addDays(now(), -7)) && ((a.in && a.in.loc.kind !== 'store') || (a.out && a.out.loc.kind !== 'store')));
   const imp = s.notices.find((n) => n.important);
   const active = s.staff.filter((x) => x.status === 'active');
+  const isAdmin = useLive((x) => !!x.me?.isAdmin);
   const alerts = [
     pending.length > 0 && { to: '/m/staff', icon: UserPlus, tone: 'brand', t: `가입 승인 대기 ${pending.length}명`, d: pending.map((p) => p.name).join(', ') },
     missing.length > 0 && { to: '/m/schedule?tab=att', icon: BellRing, tone: 'bad', t: `미출근 ${missing.length}명`, d: missing.map((r) => `${r.p.name} ${hm(r.sh.start)} 근무 · 직원에게 알림 ${(s.att.find((a) => a.staffId === r.p.id && a.date === d)?.reminded ?? []).filter((x) => !x.includes('점장')).length}회 보냄`).join(', ') },
@@ -31,6 +34,7 @@ export default function ManagerHome() {
   const toneCls: Record<string, string> = { brand: 'bg-brand-soft text-brand-text', bad: 'bg-bad-soft text-bad', warn: 'bg-warn-soft text-warn', muted: 'bg-surface2 text-sub' };
   return (
     <Page title="오늘" sub={`${t.getMonth() + 1}월 ${t.getDate()}일 ${DOW[t.getDay()]}요일 · ${hm(t.getHours() * 60 + t.getMinutes())} 기준`} right={<Avatar name={me.name} color={me.color} size={38} />}>
+      {LIVE && !isAdmin && <PushCard who="manager" />}
       {alerts.length > 0 && <div className="space-y-2">{alerts.map((a) => (
         <Link key={a.t} to={a.to} className="flex items-center gap-3.5 rounded-3xl bg-surface px-4 py-3.5">
           <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${toneCls[a.tone]}`}><a.icon size={19} /></span>
