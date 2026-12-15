@@ -17,8 +17,9 @@ let reloadTimer: ReturnType<typeof setTimeout> | undefined;
 let loading: Promise<void> | null = null;
 
 /** 서버에서 다시 읽어 화면을 맞춘다 */
-export async function reload() {
-  if (loading) return loading;
+let again = false;
+export async function reload(): Promise<void> {
+  if (loading) { again = true; return loading; } // 읽는 중에 또 부르면, 끝난 뒤 한 번 더 새로 읽는다
   loading = (async () => {
     try {
       const me = await fetchMe();
@@ -38,6 +39,7 @@ export async function reload() {
       useLive.setState({ live: d.live, ready: true });
     } catch (e) { toast(errText(e)); useLive.setState({ ready: true }); }
     finally { loading = null; }
+    if (again) { again = false; await reload(); }
   })();
   return loading;
 }

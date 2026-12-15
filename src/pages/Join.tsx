@@ -23,7 +23,7 @@ export function Join() {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState('');
   const phoneOk = /^01[016789]\d{7,8}$/.test(f.phone.replace(/\D/g, ''));
   const dup = !LIVE && staff.some((s) => s.phone === f.phone && s.status !== 'retired');
-  const ok = f.name.trim().length >= 2 && phoneOk && !dup && f.pw.length >= 6 && f.pw === f.pw2 && f.a1 && f.a2;
+  const ok = f.name.trim().length >= 2 && phoneOk && !dup && f.pw.length >= 6 && f.pw === f.pw2 && f.a1 && (first || f.a2);
   const submit = async () => {
     if (!LIVE) { join({ name: f.name.trim(), phone: f.phone, consentLoc: f.a2 }); nav('/join/wait', { replace: true }); return; }
     setBusy(true); setErr('');
@@ -44,15 +44,17 @@ export function Join() {
     <div className="mx-auto min-h-screen max-w-[480px] px-6" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 40px)', paddingBottom: 40 }}>
       <div className="text-[13px] font-bold tracking-[.3em] text-sub">LAYERS CREW</div>
       <h1 className="mt-3 text-[28px] font-bold leading-tight tracking-[-0.03em]">{first ? <>관리자 계정을<br />만들어요</> : <>{storeName}에<br />합류해요</>}</h1>
-      <p className="mt-2 text-[14px] text-sub">{first ? '처음 한 번만 하는 가입이에요. 가입하면 바로 점장(관리자)이 돼요.' : '가입하면 점장님이 승인한 뒤 바로 쓸 수 있어요.'}</p>
+      <p className="mt-2 text-[14px] text-sub">{first ? '처음 한 번만 하는 가입이에요. 관리자는 시스템만 관리하고, 매장 일은 점장님이 해요.' : '가입하면 점장님이 승인한 뒤 바로 쓸 수 있어요.'}</p>
       <form className="mt-8" onSubmit={(e) => { e.preventDefault(); if (!ok || busy) return; void submit(); }}>
         <Field label="이름"><input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="홍길동" autoComplete="name" /></Field>
         <Field label="휴대폰 번호 (아이디로 써요)" hint={dup ? '이미 가입된 번호예요' : undefined}><input className={inputCls} inputMode="numeric" value={f.phone} onChange={(e) => setF({ ...f, phone: fmtPhone(e.target.value) })} placeholder="010-0000-0000" autoComplete="tel" /></Field>
         <Field label="비밀번호 (6자 이상)"><input className={inputCls} type="password" value={f.pw} onChange={(e) => setF({ ...f, pw: e.target.value })} autoComplete="new-password" /></Field>
         <Field label="비밀번호 확인" hint={f.pw2 && f.pw !== f.pw2 ? '비밀번호가 서로 달라요' : undefined}><input className={inputCls} type="password" value={f.pw2} onChange={(e) => setF({ ...f, pw2: e.target.value })} autoComplete="new-password" /></Field>
         <div className="mt-2 border-t border-line pt-1">
+          {first ? <Agree k="a1" t="개인정보 수집·이용 동의 (필수)" d="시스템 관리자 계정을 만들고 로그인하기 위해 이름·휴대폰 번호를 받습니다." /> : <>
           <Agree k="a1" t="개인정보 수집·이용 동의 (필수)" d="근무 관리와 급여 자료를 위해 이름·휴대폰 번호·근무 기록을 받습니다. 근무 기록은 법에 따라 퇴사 후 3년 보관합니다." />
           <Agree k="a2" t="출퇴근 위치 확인 동의 (필수)" d="출근·퇴근 버튼을 누르는 순간에만 위치를 확인해 매장에서 눌렀는지 기록합니다. 다른 때에는 위치를 받지 않습니다." />
+          </>}
         </div>
         {err && <p className="mt-3 text-[13.5px] font-semibold text-bad">{err}</p>}
         <Btn kind="primary" size="lg" type="submit" disabled={!ok || busy} className="mt-5">{busy ? <Loader2 size={20} className="animate-spin" /> : first ? '관리자로 시작하기' : '가입 신청하기'}</Btn>

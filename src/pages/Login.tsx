@@ -23,7 +23,8 @@ export function LiveRoot() {
   if (who === 'guest') return <Wrap top={200}><Loader2 className="mx-auto animate-spin text-faint" size={28} /></Wrap>;
   // 지금 보고 있는 화면 종류(점장/직원)를 따른다. 관리자가 직원 화면을 미리 볼 때도 여기서 엇갈리지 않게.
   const mgr = who === 'manager';
-  if (mgr && !setupDone) return <Navigate to="/m/setup" replace />;
+  if (mgr && me.isAdmin) return <Navigate to="/m/more" replace />; // 관리자는 시스템 관리 화면으로
+  if (mgr && !setupDone) return <Navigate to="/m/setup" replace />; // 매장 처음 설정은 점장이 첫 로그인 때
   return <Navigate to={mgr ? '/m' : '/s'} replace />;
 }
 

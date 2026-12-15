@@ -20,11 +20,16 @@ function SystemBox() {
     ['직원', `재직 ${active.length}명 · 승인 대기 ${s.staff.filter((x) => x.status === 'pending').length}명 · 퇴사 ${s.staff.filter((x) => x.status === 'retired').length}명`],
     ['오늘 출퇴근 기록', `${s.att.filter((a) => a.date === d && a.in).length}건 (근무 ${s.shifts.filter((x) => x.date === d).length}명)`],
     ['매장 위치', s.settings.lat ? `정해짐 · ${s.settings.radius}m 안이면 매장` : '아직 안 정함 · 매장에서 "지금 위치로"를 눌러 주세요'],
+    ['매장 처음 설정', s.setupDone ? '끝남' : '점장님이 처음 로그인할 때 해요'],
     ['푸시 알림', '준비 중 (아직 보내지 않아요)'],
   ];
+  const pend = s.staff.filter((x) => x.status === 'pending');
+  const mgrs = s.staff.filter((x) => x.status === 'active' && x.role === 'manager');
   return (
     <>
-      <Title>시스템 관리 <span className="text-[13px] font-medium text-sub">관리자만 보여요</span></Title>
+      {mgrs.length === 0 && <Card className="mb-3 bg-brand-soft"><b className="block text-[15px]">점장님을 초대해 주세요</b><p className="mt-1 text-[13.5px] text-sub">가입 링크를 카톡으로 보내고, 가입하면 "점장"으로 승인하세요. 매장 설정과 직원 관리는 점장님이 해요.</p>
+        <div className="mt-3 grid grid-cols-2 gap-2"><Btn kind="primary" size="sm" onClick={() => nav('/m/more/join')}>가입 링크</Btn><Btn kind="soft" size="sm" onClick={() => nav('/m/staff')}>승인하기{pend.length ? ` (${pend.length})` : ''}</Btn></div></Card>}
+      <Title>시스템 상태 <span className="text-[13px] font-medium text-sub">관리자만 보여요</span></Title>
       <Card className="py-1">{rows.map(([k, v]) => (
         <div key={k} className="flex items-start justify-between gap-3 border-b border-line py-3 last:border-0"><span className="shrink-0 text-[14px] text-sub">{k}</span><span className="text-right text-[14px] font-semibold">{v}</span></div>))}</Card>
       <div className="mt-2 grid grid-cols-2 gap-2">
@@ -57,7 +62,9 @@ export function More() {
     ] },
   ];
   return (
-    <Page title="더보기">
+    <Page title={LIVE && isAdmin ? '시스템 관리' : '더보기'}>
+      {LIVE && isAdmin && <SystemBox />}
+      {LIVE && isAdmin && <Title>매장 화면 (점장 업무)</Title>}
       {groups.map((g) => (
         <div key={g.t}><Title>{g.t}</Title>
           <Card className="py-1">{g.items.map((it) => (
@@ -67,7 +74,6 @@ export function More() {
               <ChevronRight size={18} className="text-faint" />
             </Link>))}</Card>
         </div>))}
-      {LIVE && isAdmin && <SystemBox />}
       {LIVE ? <Btn kind="ghost" size="lg" className="mt-6" onClick={() => { s.login({ role: 'guest', staffId: '' }); nav('/'); }}><LogOut size={17} />로그아웃</Btn> : <><Title>체험판</Title>
       <div className="grid grid-cols-2 gap-2">
         <Btn kind="soft" size="lg" onClick={() => { s.resetDemo(); s.login({ role: 'manager', staffId: 's1' }); show('견본 데이터로 되돌렸어요'); }}><RotateCcw size={17} />처음 상태로</Btn>
