@@ -5,7 +5,9 @@ import { Page } from '../../components/Shell';
 import { Avatar, Btn, Card, Chip, Title, Sheet, inputCls, cx } from '../../components/ui';
 import { useStore, useToast } from '../../store';
 import { useNow } from '../../lib/useNow';
-import { DOW, hm, dur, today, mdDow, nowMin } from '../../lib/time';
+import { DOW, hm, dur, today, mdDow, nowMin, LIVE } from '../../lib/time';
+import { punchLive } from '../../live';
+import { errText } from '../../lib/supa';
 import { locate, locLabel } from '../../lib/geo';
 import { shiftLabel } from '../../lib/derive';
 
@@ -21,6 +23,11 @@ export default function StaffHome() {
   const [noteOpen, setNoteOpen] = useState(false); const [note, setNote] = useState('');
   const punch = async (kind: 'in' | 'out') => {
     setBusy(true);
+    if (LIVE) {
+      try { const loc = await punchLive(kind); show(`${kind === 'in' ? '출근' : '퇴근'}했어요 · ${locLabel(loc)}`); }
+      catch (e) { show(errText(e)); } finally { setBusy(false); }
+      return;
+    }
     const loc = s.settings.locCheck ? await locate(s.settings, s.settings.radius, s.settings.demoLoc) : { kind: 'unknown' as const };
     s.punch(me.id, kind, loc); setBusy(false);
     show(`${kind === 'in' ? '출근' : '퇴근'}했어요 · ${locLabel(loc)}`);

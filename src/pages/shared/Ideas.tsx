@@ -3,11 +3,15 @@ import { Heart, Sparkles, ExternalLink } from 'lucide-react';
 import { Page } from '../../components/Shell';
 import { Avatar, Btn, Card, Chip, Field, Seg, Sheet, Title, inputCls, cx } from '../../components/ui';
 import { useStore, useToast } from '../../store';
-import { NEWS, SEASONAL, AI_IDEA } from '../../data/seed';
-import { now } from '../../lib/time';
+import { NEWS as DEMO_NEWS, SEASONAL, AI_IDEA as DEMO_AI } from '../../data/seed';
+import { useLive } from '../../live';
+import { now, LIVE } from '../../lib/time';
 
 export default function Ideas() {
   const s = useStore(); const show = useToast((x) => x.show);
+  const live = useLive((x) => x.live);
+  const NEWS: Array<{ id: string; source: string; date: string; title: string; summary: string; url?: string }> = LIVE ? live.news : DEMO_NEWS;
+  const AI_IDEA = LIVE ? live.aiIdea : DEMO_AI;
   const meId = s.who.staffId, isMgr = s.who.role === 'manager';
   const [tab, setTab] = useState<'all' | 'crew' | 'news'>('all');
   const [open, setOpen] = useState(false);
@@ -28,17 +32,17 @@ export default function Ideas() {
       </Card>); })}</div>
   );
   const News = () => (
-    <div className="space-y-2.5">{NEWS.map((n) => (
+    <div className="space-y-2.5">{NEWS.length === 0 && <Card><p className="text-[14px] text-sub">아직 모인 기사가 없어요. 기사 모으기는 다음 단계에서 켜요.</p></Card>}{NEWS.map((n) => (
       <Card key={n.id}><div className="text-[12px] text-faint">{n.source} · {n.date.slice(5).replace('-', '.')}</div><b className="mt-1 block text-[16px] leading-snug">{n.title}</b><p className="mt-1 text-[14px] leading-relaxed text-sub">{n.summary}</p>
-        <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-faint"><ExternalLink size={14} />원문 보기 (실제 운영에서 연결)</span></Card>))}</div>
+        {n.url ? <a href={n.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-brand-text"><ExternalLink size={14} />원문 보기</a> : <span className="mt-2 inline-flex items-center gap-1 text-[13px] font-semibold text-faint"><ExternalLink size={14} />원문 보기 (실제 운영에서 연결)</span>}</Card>))}</div>
   );
   return (
     <Page title="메뉴개발" sub="오늘의 아이디어, 우리 아이디어, 레시피 뉴스" right={<Btn kind="soft" size="sm" onClick={() => setOpen(true)}>아이디어 올리기</Btn>}>
       <Seg items={[{ v: 'all', l: '오늘의 아이디어' }, { v: 'crew', l: '우리 아이디어' }, { v: 'news', l: '레시피 뉴스' }]} value={tab} onChange={setTab} />
       {tab === 'all' && <>
-        {s.settings.aiIdeas && (
+        {s.settings.aiIdeas && AI_IDEA && (
           <div className="mt-4 rounded-[28px] bg-brand p-6 text-brand-ink">
-            <div className="flex items-center gap-1.5 text-[13px] font-semibold opacity-80"><Sparkles size={15} />오늘의 메뉴 아이디어 · AI 견본</div>
+            <div className="flex items-center gap-1.5 text-[13px] font-semibold opacity-80"><Sparkles size={15} />오늘의 메뉴 아이디어{LIVE ? '' : ' · AI 견본'}</div>
             <b className="mt-2 block text-[22px] leading-snug tracking-[-0.02em]">{AI_IDEA.title}</b>
             <p className="mt-2 text-[14px] leading-relaxed opacity-85">{AI_IDEA.body}</p>
             <div className="mt-3 flex flex-wrap gap-1.5">{AI_IDEA.uses.map((u) => <span key={u} className="rounded-full bg-white/15 px-2.5 py-1 text-[12px] font-semibold">{u}</span>)}</div>
@@ -53,7 +57,7 @@ export default function Ideas() {
         <News />
       </>}
       {tab === 'crew' && <div className="mt-4"><Crew /></div>}
-      {tab === 'news' && <div className="mt-4"><News /><p className="mt-3 px-1 text-[12px] text-faint">체험판 기사는 견본입니다. 실제 운영에서는 레시피·메뉴 관련 새 글의 제목·요약·링크를 매일 모아 보여 줘요.</p></div>}
+      {tab === 'news' && <div className="mt-4"><News />{!LIVE && <p className="mt-3 px-1 text-[12px] text-faint">체험판 기사는 견본입니다. 실제 운영에서는 레시피·메뉴 관련 새 글의 제목·요약·링크를 매일 모아 보여 줘요.</p>}</div>}
       <Sheet open={open} onClose={() => setOpen(false)} title="아이디어 올리기">
         <div className="mb-4"><Seg items={[{ v: '메뉴', l: '메뉴' }, { v: '운영', l: '운영·서비스' }]} value={f.kind} onChange={(v) => setF({ ...f, kind: v })} /></div>
         <Field label="제목"><input className={inputCls} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="예: 유자 크림 라테" /></Field>

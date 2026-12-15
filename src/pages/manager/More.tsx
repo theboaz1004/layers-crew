@@ -5,6 +5,7 @@ import { Page } from '../../components/Shell';
 import { Avatar, Btn, Card, Chip, Field, Seg, Sheet, Title, Toggle, inputCls, cx } from '../../components/ui';
 import { useStore, useToast } from '../../store';
 import { today } from '../../lib/time';
+import { LIVE } from '../../lib/time';
 
 export function More() {
   const s = useStore(); const nav = useNavigate(); const show = useToast((x) => x.show);
@@ -38,11 +39,11 @@ export function More() {
               <ChevronRight size={18} className="text-faint" />
             </Link>))}</Card>
         </div>))}
-      <Title>체험판</Title>
+      {LIVE ? <Btn kind="ghost" size="lg" className="mt-6" onClick={() => { s.login({ role: 'guest', staffId: '' }); nav('/'); }}><LogOut size={17} />로그아웃</Btn> : <><Title>체험판</Title>
       <div className="grid grid-cols-2 gap-2">
         <Btn kind="soft" size="lg" onClick={() => { s.resetDemo(); s.login({ role: 'manager', staffId: 's1' }); show('견본 데이터로 되돌렸어요'); }}><RotateCcw size={17} />처음 상태로</Btn>
         <Btn kind="soft" size="lg" onClick={() => { s.login({ role: 'guest', staffId: '' }); nav('/'); }}><LogOut size={17} />역할 바꾸기</Btn>
-      </div>
+      </div></>}
     </Page>
   );
 }

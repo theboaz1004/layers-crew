@@ -7,6 +7,8 @@ import { useStore, useToast } from '../../store';
 import { today, daysBetween, md, dur, won } from '../../lib/time';
 import { docAlerts, monthHours, pay } from '../../lib/derive';
 import type { Role } from '../../data/seed';
+import { LIVE } from '../../lib/time';
+import { errText } from '../../lib/supa';
 
 const ROLE: Record<Role, string> = { manager: '점장', full: '정규', part: '아르바이트' };
 
@@ -84,7 +86,7 @@ export function StaffDetail() {
       </div>
       <Title>서류</Title>
       <Card className="py-1">{date('보건증 만료', 'healthCert')}{date('근로계약 종료', 'contract')}{date('수습 종료', 'probationEnd')}</Card>
-      <Btn kind="soft" size="sm" className="mt-2" onClick={() => show('체험판에서는 사진을 저장하지 않아요')}>계약서·보건증 사진 올리기</Btn>
+      <Btn kind="soft" size="sm" className="mt-2" onClick={() => show(LIVE ? '사진 올리기는 다음 단계에서 열어요' : '체험판에서는 사진을 저장하지 않아요')}>계약서·보건증 사진 올리기</Btn>
       <Title>교육 진도 <span className="text-[13px] font-medium text-sub">{Object.keys(tr).length}/{s.stages.length}</span></Title>
       <Card className="py-1">{s.stages.map((st) => { const ok = !!tr[st.id]; return (
         <button key={st.id} onClick={() => s.toggleStage(p.id, st.id, s.who.staffId)} className="flex w-full items-center gap-3 border-b border-line py-3 text-left last:border-0">
@@ -93,7 +95,7 @@ export function StaffDetail() {
         </button>); })}</Card>
       <Title>계정</Title>
       <div className="space-y-2">
-        <Btn kind="soft" size="lg" onClick={() => setTemp(s.resetPw(p.id))}>비밀번호 초기화</Btn>
+        <Btn kind="soft" size="lg" onClick={() => Promise.resolve(s.resetPw(p.id)).then(setTemp, (e) => show(errText(e)))}>비밀번호 초기화</Btn>
         {p.role !== 'manager' && <Btn kind="danger" size="lg" onClick={() => setBye(true)}>퇴사 처리</Btn>}
       </div>
       <Sheet open={!!temp} onClose={() => setTemp(null)} title="임시 비밀번호">

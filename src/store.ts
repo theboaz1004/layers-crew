@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import * as D from './data/seed';
 import type { Loc } from './lib/geo';
-import { stamp, today, nowMin, addDays, parse, ymd } from './lib/time';
+import { stamp, today, nowMin, addDays, parse, ymd, LIVE } from './lib/time';
 
 export type Who = { role: 'staff' | 'manager' | 'owner' | 'guest'; staffId: string };
 
@@ -22,7 +22,7 @@ interface Actions {
   approve: (id: string, role: D.Role, wage: number) => void;
   reject: (id: string) => void;
   retire: (id: string) => void;
-  resetPw: (id: string) => string;
+  resetPw: (id: string) => string | Promise<string>;
   updateStaff: (s: D.Staff) => void;
   punch: (staffId: string, kind: 'in' | 'out', loc: Loc) => void;
   editAtt: (staffId: string, date: string, v: { in?: number; out?: number }, reason: string) => void;
@@ -36,7 +36,7 @@ interface Actions {
   setSales: (date: string, v: number) => void;
   addIdea: (i: Omit<D.Idea, 'id' | 'likes' | 'adopted' | 'at'>) => void; likeIdea: (id: string, by: string) => void; adoptIdea: (id: string) => void;
   addRecipe: (r: Omit<D.Recipe, 'id'>) => void;
-  setSettings: (p: Partial<D.Settings>) => void; finishSetup: () => void; setShiftTypes: (t: D.ShiftType[]) => void;
+  setSettings: (p: Partial<D.Settings>) => void; finishSetup: () => void | Promise<void>; setShiftTypes: (t: D.ShiftType[]) => void;
   resetDemo: () => void;
 }
 
@@ -59,6 +59,12 @@ const fresh = (): Data => {
     setupDone: true, shiftTypes: D.SHIFT_TYPES,
   };
 };
+const empty = (): Data => ({
+  who: { role: 'guest', staffId: '' }, staff: [], shifts: [], att: [], reqs: [], tpls: [], runs: {}, notes: [], notices: [], recipes: [], guides: [], vendors: [],
+  stages: [], training: {}, sales: {}, ideas: [],
+  settings: { storeName: '레이어스', address: '', lat: 0, lng: 0, radius: 100, locCheck: true, remindIn: [-5, 0, 5], remindOut: [0, 5], escalate: true, showHours: true, showPay: false, aiIdeas: false, laborTarget: 0.3, minStaff: [3, 3, 3, 3, 3, 4, 4], demoLoc: 'real', joinCode: '' },
+  setupDone: true, shiftTypes: [],
+});
 const uid = (p: string) => p + Math.random().toString(36).slice(2, 8);
 const safeStorage = createJSONStorage(() => {
   try { const k = '__t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; }
@@ -66,7 +72,7 @@ const safeStorage = createJSONStorage(() => {
 });
 
 export const useStore = create<Data & Actions>()(persist((set, get) => ({
-  ...fresh(),
+  ...(LIVE ? empty() : fresh()),
   login: (who) => set({ who }),
   join: ({ name, phone, consentLoc }) => {
     const id = uid('s');
@@ -139,10 +145,12 @@ export const useStore = create<Data & Actions>()(persist((set, get) => ({
   }),
   addRecipe: (r) => set((s) => ({ recipes: [...s.recipes, { ...r, id: uid('rc') }] })),
   setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
-  finishSetup: () => set({ setupDone: true }),
+  finishSetup: () => { set({ setupDone: true }); },
   setShiftTypes: (t) => set({ shiftTypes: t }),
   resetDemo: () => set({ ...fresh() }),
-}), { name: 'layers-crew-demo-v1', storage: safeStorage, version: 2, migrate: () => fresh() as unknown as Data & Actions }));
+}), LIVE
+  ? { name: 'layers-crew-live', storage: safeStorage, partialize: () => ({}) } // 실제 모드: 휴대폰에 직원 정보를 남기지 않는다
+  : { name: 'layers-crew-demo-v1', storage: safeStorage, version: 2, migrate: () => fresh() as unknown as Data & Actions }));
 
 export const useToast = create<{ msg: string | null; show: (m: string) => void }>((set) => ({
   msg: null, show: (m) => { set({ msg: m }); setTimeout(() => set({ msg: null }), 2200); },

@@ -97,10 +97,14 @@ export function JoinLink() {
 
 export function Setup() {
   const s = useStore(); const nav = useNavigate(); const show = useToast((x) => x.show);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(0); const [busy, setBusy] = useState(false);
   const steps = ['매장', '근무 시간대', '최소 인원', '직원 초대', '체크리스트'];
   const types = s.shiftTypes;
-  const next = () => { if (step < steps.length - 1) setStep(step + 1); else { s.finishSetup(); show('설정을 마쳤어요'); nav('/m'); } };
+  const next = async () => {
+    if (step < steps.length - 1) { setStep(step + 1); return; }
+    setBusy(true);
+    try { await s.finishSetup(); show('설정을 마쳤어요'); nav('/m'); } catch { /* 안내는 이미 띄움 */ } finally { setBusy(false); }
+  };
   return (
     <Page back tabs={false}>
       <div className="flex gap-1.5">{steps.map((t, i) => <i key={t} className={cx('h-1.5 flex-1 rounded-full', i <= step ? 'bg-brand' : 'bg-surface2')} />)}</div>
@@ -125,7 +129,7 @@ export function Setup() {
         {step === 3 && <JoinBox />}
         {step === 4 && <div className="space-y-2">{s.tpls.map((t) => <Card key={t.id}><b className="text-[16px]">{t.name}</b><span className="ml-2 text-[13px] text-sub">{t.items.length}개 항목 · 사진 {t.items.filter((x) => x.photo).length}개</span><p className="mt-1 text-[13px] text-sub">{t.items.slice(0, 3).map((x) => x.text).join(' · ')} …</p></Card>)}<p className="px-1 text-[13px] text-sub">견본을 그대로 쓰고, 더보기 › 체크리스트에서 언제든 고칠 수 있어요.</p></div>}
       </div>
-      <div className="mt-8 flex gap-2">{step > 0 && <Btn kind="soft" size="lg" className="!w-auto flex-1" onClick={() => setStep(step - 1)}>이전</Btn>}<Btn kind="primary" size="lg" className="!w-auto flex-[2]" onClick={next}>{step === steps.length - 1 ? '시작하기' : '다음'}</Btn></div>
+      <div className="mt-8 flex gap-2">{step > 0 && <Btn kind="soft" size="lg" className="!w-auto flex-1" onClick={() => setStep(step - 1)}>이전</Btn>}<Btn kind="primary" size="lg" className="!w-auto flex-[2]" disabled={busy} onClick={next}>{step === steps.length - 1 ? '시작하기' : '다음'}</Btn></div>
     </Page>
   );
 }

@@ -3,7 +3,7 @@ import { Download, Upload } from 'lucide-react';
 import { Page } from '../../components/Shell';
 import { Btn, Card, Seg, Sheet, Title, Field, inputCls, Demo } from '../../components/ui';
 import { useStore, useToast } from '../../store';
-import { today, dur, won, man, DOW, parse, md } from '../../lib/time';
+import { today, dur, won, man, DOW, parse, md, LIVE } from '../../lib/time';
 import { monthHours, pay, laborCost } from '../../lib/derive';
 
 const ROLE = { manager: '점장', full: '정규', part: '알바' } as const;
@@ -51,7 +51,7 @@ export function Labor() {
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Btn kind="primary" onClick={() => { setVal(''); setOpen(today()); }}>오늘 매출 넣기</Btn>
-        <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-surface2 text-[14px] font-semibold"><Upload size={16} />토스 엑셀 올리기<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { if (e.target.files?.length) show('체험판에서는 파일을 읽지 않아요 · 실제 운영에서 일별 합계를 가져와요'); e.target.value = ''; }} /></label>
+        <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-surface2 text-[14px] font-semibold"><Upload size={16} />토스 엑셀 올리기<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { if (e.target.files?.length) show(LIVE ? '토스 엑셀은 실제 파일 모양을 확인한 뒤 읽게 할게요 · 지금은 숫자로 넣어 주세요' : '체험판에서는 파일을 읽지 않아요 · 실제 운영에서 일별 합계를 가져와요'); e.target.value = ''; }} /></label>
       </div>
       <Title>일별 매출</Title>
       <Card className="py-1">{days.map((d) => (

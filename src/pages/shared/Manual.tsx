@@ -4,6 +4,7 @@ import { Page } from '../../components/Shell';
 import { Btn, Card, Field, Seg, Sheet, inputCls, cx, Chip } from '../../components/ui';
 import { useStore, useToast } from '../../store';
 import type { Recipe } from '../../data/seed';
+import { LIVE } from '../../lib/time';
 
 export default function Manual() {
   const s = useStore(); const show = useToast((x) => x.show);
@@ -29,7 +30,7 @@ export default function Manual() {
                 <div className="p-3.5"><b className="block text-[15px] leading-snug">{r.name}</b><span className="text-[12px] text-sub">{r.yield}</span></div>
               </button>))}
           </div>
-          <p className="mt-3 px-1 text-[12px] text-faint">체험판은 사진 대신 색으로 표시해요. 실제 운영에서는 완성 사진을 올려요.</p>
+          {!LIVE && <p className="mt-3 px-1 text-[12px] text-faint">체험판은 사진 대신 색으로 표시해요. 실제 운영에서는 완성 사진을 올려요.</p>}
         </>
       )}
       {tab === 'guide' && <div className="mt-4 space-y-2.5">{s.guides.map((g) => (

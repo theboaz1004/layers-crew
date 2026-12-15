@@ -16,9 +16,14 @@ import { More, ChecklistAdmin, Notices } from './pages/manager/More';
 import { Payroll, Labor } from './pages/manager/Money';
 import { Settings, JoinLink, Setup } from './pages/manager/Settings';
 import Owner from './pages/Owner';
+import { LiveRoot } from './pages/Login';
+import { useLive } from './live';
+import { Loader2 } from 'lucide-react';
+import { LIVE } from './lib/time';
 
 function Need({ role, children }: { role: 'staff' | 'manager'; children: ReactNode }) {
-  const who = useStore((s) => s.who);
+  const who = useStore((s) => s.who); const ready = useLive((s) => s.ready);
+  if (LIVE && !ready) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="animate-spin text-faint" size={28} /></div>;
   return who.role === role ? <>{children}</> : <Navigate to="/" replace />;
 }
 function ScrollTop() { const { pathname } = useLocation(); useEffect(() => { window.scrollTo(0, 0); }, [pathname]); return null; }
@@ -28,10 +33,10 @@ export default function App() {
     <HashRouter>
       <ScrollTop />
       <Routes>
-        <Route path="/" element={<Welcome />} />
+        <Route path="/" element={LIVE ? <LiveRoot /> : <Welcome />} />
         <Route path="/join" element={<Join />} />
         <Route path="/join/wait" element={<JoinWait />} />
-        <Route path="/o" element={<Owner />} />
+        {!LIVE && <Route path="/o" element={<Owner />} />}
         <Route path="/s" element={<Need role="staff"><StaffHome /></Need>} />
         <Route path="/s/schedule" element={<Need role="staff"><StaffSchedule /></Need>} />
         <Route path="/s/manual" element={<Need role="staff"><Manual /></Need>} />

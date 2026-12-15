@@ -1,7 +1,8 @@
-// 체험판 기준 시각: 2026-12-15 (화) 10:20. 페이지를 연 뒤로는 실제 시간만큼 흐른다.
+// 실제 서버에 연결된 빌드면 실제 시각, 체험판이면 2026-12-15 (화) 10:20 에서 시작해 실제 시간만큼 흐른다.
+export const LIVE = !!import.meta.env.VITE_SUPABASE_URL;
 const BASE = new Date(2026, 11, 15, 10, 20, 0).getTime();
 const LOADED = Date.now();
-export const now = () => new Date(BASE + (Date.now() - LOADED));
+export const now = () => (LIVE ? new Date() : new Date(BASE + (Date.now() - LOADED)));
 export const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
