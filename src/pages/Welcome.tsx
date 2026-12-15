@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useStore } from '../store';
+import { Logo } from '../components/Logo';
 
 export default function Welcome() {
   const nav = useNavigate(); const login = useStore((s) => s.login); const code = useStore((s) => s.settings.joinCode);
@@ -13,7 +14,7 @@ export default function Welcome() {
   ];
   return (
     <div className="mx-auto min-h-screen max-w-[480px] px-6" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 56px)', paddingBottom: 40 }}>
-      <div className="text-[13px] font-bold tracking-[.3em] text-sub">LAYERS CREW</div>
+      <Logo className="h-10" />
       <h1 className="mt-3 text-[32px] font-bold leading-[1.2] tracking-[-0.035em]">레이어스 직원 앱<br /><span className="text-sub">체험판</span></h1>
       <p className="mt-3 text-[15px] leading-relaxed text-sub">견본 데이터로 움직입니다. 보고 싶은 화면을 골라 주세요.</p>
       <div className="mt-10 space-y-2.5">

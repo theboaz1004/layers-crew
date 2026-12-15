@@ -6,6 +6,7 @@ import { useStore } from '../store';
 import { useLive, logout, reload } from '../live';
 import { api } from '../lib/api';
 import { errText } from '../lib/supa';
+import { Logo } from '../components/Logo';
 
 export const fmtPhone = (v: string) => { const d = v.replace(/\D/g, '').slice(0, 11); return d.length > 7 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d; };
 const Wrap = ({ children, top = 56 }: { children: React.ReactNode; top?: number }) => (
@@ -33,8 +34,8 @@ function Login() {
   const ok = f.phone.replace(/\D/g, '').length >= 10 && f.pw.length >= 6;
   return (
     <Wrap>
-      <div className="text-[13px] font-bold tracking-[.3em] text-sub">LAYERS CREW</div>
-      <h1 className="mt-3 text-[30px] font-bold leading-[1.2] tracking-[-0.035em]">레이어스<br />직원 앱</h1>
+      <Logo className="h-11" />
+      <h1 className="mt-6 text-[30px] font-bold leading-[1.2] tracking-[-0.035em]">레이어스<br />직원 앱</h1>
       <form className="mt-10" onSubmit={async (e) => {
         e.preventDefault(); if (!ok || busy) return; setBusy(true); setErr('');
         try { await api.signIn(f.phone, f.pw); await reload(); } catch (x) { setErr(errText(x)); } finally { setBusy(false); }

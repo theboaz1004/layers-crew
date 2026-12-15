@@ -9,7 +9,7 @@ import { LIVE } from '../../lib/time';
 export default function Manual() {
   const s = useStore(); const show = useToast((x) => x.show);
   const isMgr = s.who.role === 'manager';
-  const [tab, setTab] = useState<'recipe' | 'guide' | 'vendor'>('recipe');
+  const [tab, setTab] = useState<'recipe' | 'guide' | 'vendor' | 'discount'>(() => (location.hash.endsWith('?tab=discount') ? 'discount' : 'recipe'));
   const [q, setQ] = useState(''); const [cat, setCat] = useState('전체');
   const [open, setOpen] = useState<Recipe | null>(null);
   const [add, setAdd] = useState(false);
@@ -18,7 +18,7 @@ export default function Manual() {
   const list = s.recipes.filter((r) => (cat === '전체' || r.category === cat) && (!q || r.name.includes(q)));
   return (
     <Page title="매뉴얼" right={isMgr && tab === 'recipe' ? <Btn kind="soft" size="sm" onClick={() => setAdd(true)}>레시피 추가</Btn> : undefined}>
-      <Seg items={[{ v: 'recipe', l: '레시피' }, { v: 'guide', l: '이럴 땐' }, { v: 'vendor', l: '거래처' }]} value={tab} onChange={setTab} />
+      <Seg items={[{ v: 'recipe', l: '레시피' }, { v: 'discount', l: '할인·결제' }, { v: 'guide', l: '이럴 땐' }, { v: 'vendor', l: '거래처' }]} value={tab} onChange={setTab} />
       {tab === 'recipe' && (
         <>
           <div className="relative mt-4"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-faint" /><input className={cx(inputCls, 'pl-11')} placeholder="메뉴 이름 찾기" value={q} onChange={(e) => setQ(e.target.value)} /></div>
@@ -33,6 +33,7 @@ export default function Manual() {
           {!LIVE && <p className="mt-3 px-1 text-[12px] text-faint">체험판은 사진 대신 색으로 표시해요. 실제 운영에서는 완성 사진을 올려요.</p>}
         </>
       )}
+      {tab === 'discount' && <Discounts />}
       {tab === 'guide' && <div className="mt-4 space-y-2.5">{s.guides.map((g) => (
         <Card key={g.id}><b className="text-[16px]">{g.title}</b><ol className="mt-2 space-y-1.5">{g.steps.map((t, i) => <li key={i} className="flex gap-2.5 text-[14px] leading-relaxed"><span className="num mt-[1px] flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface2 text-[11px] font-bold">{i + 1}</span>{t}</li>)}</ol></Card>))}</div>}
       {tab === 'vendor' && <div className="mt-4 space-y-2.5">{s.vendors.map((v) => (
@@ -60,5 +61,33 @@ export default function Manual() {
           setAdd(false); setF({ name: '', category: '음료', yield: '1잔', ing: '', steps: '', tip: '' }); show('레시피를 추가했어요'); }}>저장</Btn>
       </Sheet>
     </Page>
+  );
+}
+
+/** 할인·결제 규정: 구분별 카드, 검색 (예: "영수증", "교회", 매장 이름) */
+function Discounts() {
+  const s = useStore(); const [q, setQ] = useState('');
+  const hit = (d: typeof s.discounts[number]) => !q.trim() || [d.grp, d.target, d.places, d.benefit, d.cond].some((t) => t.includes(q.trim()));
+  const list = s.discounts.filter(hit);
+  const groups = [...new Set(list.map((d) => d.grp))];
+  const lines = (t: string) => t.split('\n').filter(Boolean);
+  return (
+    <div className="mt-4">
+      <div className="relative"><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-faint" /><input className={cx(inputCls, 'pl-11')} placeholder="대상·매장 이름 찾기 (예: 영수증, 국밥)" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      {s.discounts.length === 0 && <p className="mt-4 px-1 text-[14px] text-sub">아직 등록된 할인 규정이 없어요.</p>}
+      {s.discounts.length > 0 && list.length === 0 && <p className="mt-4 px-1 text-[14px] text-sub">"{q}"에 해당하는 할인이 없어요. 할인 대상이 아니면 정상가로 받아요.</p>}
+      {groups.map((g) => (
+        <div key={g}>
+          <h3 className="mb-2 mt-5 px-1 text-[14px] font-semibold text-sub">{g}</h3>
+          <div className="space-y-2.5">{list.filter((d) => d.grp === g).map((d) => (
+            <Card key={d.id}>
+              <b className="text-[16px]">{d.target}</b>
+              {d.places && <div className="mt-1.5 space-y-0.5">{lines(d.places).map((t, i) => <div key={i} className="text-[13px] leading-relaxed text-sub">{t}</div>)}</div>}
+              <div className="mt-2.5 rounded-2xl bg-brand-soft px-3.5 py-2.5">{lines(d.benefit).map((t, i) => <div key={i} className="text-[14px] font-semibold leading-relaxed text-brand-text">{t}</div>)}</div>
+              {d.cond && <div className="mt-2 space-y-1">{lines(d.cond).map((t, i) => <div key={i} className="flex gap-2 text-[13.5px] leading-relaxed"><span className="text-faint">✓</span><span>{t}</span></div>)}</div>}
+            </Card>))}</div>
+        </div>))}
+      {s.discounts.length > 0 && <p className="mt-4 px-1 text-[12.5px] text-faint">할인은 정해진 대상과 조건에만 적용해요. 애매하면 점장님께 먼저 물어봐 주세요.</p>}
+    </div>
   );
 }

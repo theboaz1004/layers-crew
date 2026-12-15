@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send } from 'lucide-react';
 import { Page } from '../../components/Shell';
 import { Avatar, Btn, Card, Chip, Field, Seg, Sheet, inputCls, cx, Empty } from '../../components/ui';
 import { useStore, useToast } from '../../store';
 import { addDays, DOW, parse, startOfWeek, today, ymd, md, hm, toMin, now, dur } from '../../lib/time';
+import { errText } from '../../lib/supa';
 import { locLabel } from '../../lib/geo';
 import { flagOf, flagTone, lateMin, weekPlanned, isClosed } from '../../lib/derive';
 import type { Shift } from '../../data/seed';
@@ -14,7 +15,7 @@ export default function ManagerSchedule() {
   const [q, setQ] = useSearchParams();
   const tab = (q.get('tab') as Tab) || 'roster';
   const s = useStore();
-  const pend = s.reqs.filter((r) => r.status === '대기').length;
+  const pend = s.reqs.filter((r) => r.status === '대기').length + s.fixes.filter((f) => f.status === '대기').length;
   return (
     <Page title="일정" wide>
       <div className="max-w-[480px]"><Seg items={[{ v: 'roster', l: '근무표' }, { v: 'req', l: `요청${pend ? ` ${pend}` : ''}` }, { v: 'att', l: '출퇴근 기록' }]} value={tab} onChange={(v) => setQ({ tab: v }, { replace: true })} /></div>
@@ -47,7 +48,8 @@ function Roster() {
         </div>
         <Btn kind="soft" size="sm" onClick={() => { const n = s.copyWeek(ymd(addDays(parse(mon), -7)), mon); show(n ? `지난주에서 ${n}칸을 가져왔어요` : '가져올 근무가 없어요'); }}>지난주 복사</Btn>
       </div>
-      <div className="scroll-x -mx-5 mt-4 px-5">
+      <PublishBar mon={mon} />
+      <div className="scroll-x -mx-5 mt-3 px-5">
         <table className="w-full min-w-[760px] border-separate border-spacing-1 text-[12.5px]">
           <thead><tr>
             <th className="w-[96px]" />
@@ -89,19 +91,59 @@ function Roster() {
   );
 }
 
+/** 이 주 근무표를 직원에게 알리기 (확정). 확정 뒤 바뀐 근무는 서버가 그 직원에게 바로 알린다 */
+function PublishBar({ mon }: { mon: string }) {
+  const s = useStore(); const show = useToast((x) => x.show); const [busy, setBusy] = useState(false);
+  const sun = ymd(addDays(parse(mon), 6));
+  if (sun < today()) return null;
+  const has = s.shifts.some((x) => x.date >= mon && x.date <= sun);
+  const at = s.published[mon];
+  const go = async () => {
+    setBusy(true);
+    try { const n = await s.publishWeek(mon); if (n != null) show(n ? `${n}명에게 근무표를 알렸어요` : '이 주에 근무가 있는 직원이 없어요'); }
+    catch (e) { show(errText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <div className={cx('mt-3 flex items-center gap-3 rounded-2xl px-4 py-3', at ? 'bg-surface' : 'bg-brand-soft')}>
+      <span className="flex-1 text-[13px] leading-snug">{at ? <><b className="text-[14px]">직원에게 알렸어요</b> <span className="text-sub">· {at}</span><br /><span className="text-sub">이제 근무를 바꾸면 그 직원에게 바로 알림이 가요</span></>
+        : <><b className="text-[14px]">아직 직원에게 알리지 않았어요</b><br /><span className="text-sub">다 짰으면 알려 주세요. 근무가 있는 직원에게 알림이 가요</span></>}</span>
+      <Btn kind={at ? 'soft' : 'primary'} size="sm" disabled={busy || !has} onClick={go}><Send size={14} />{at ? '다시 알리기' : '알리기'}</Btn>
+    </div>
+  );
+}
+
+/** 다음 달 휴무 요청을 마감일 뒤에 보냈는지 */
+const lateReq = (r: { date: string; createdAt: string }, deadline: number) => {
+  if (!deadline) return false;
+  const c = parse(r.createdAt); const nm = new Date(c.getFullYear(), c.getMonth() + 1, 1);
+  return r.date.slice(0, 7) === `${nm.getFullYear()}-${String(nm.getMonth() + 1).padStart(2, '0')}` && c.getDate() > deadline;
+};
+
 function Requests() {
   const s = useStore(); const show = useToast((x) => x.show);
   const pend = s.reqs.filter((r) => r.status === '대기'), done = s.reqs.filter((r) => r.status !== '대기');
+  const fixes = s.fixes.filter((f) => f.status === '대기');
   const R = ({ r }: { r: typeof s.reqs[number] }) => { const p = s.staff.find((x) => x.id === r.staffId)!; return (
     <div className="flex items-center gap-3 border-b border-line py-3.5 last:border-0">
       <Avatar name={p.name} color={p.color} size={34} />
-      <div className="min-w-0 flex-1"><b className="text-[15px]">{p.name} · {r.type}</b><div className="num text-[13px] text-sub">{md(r.date)} ({DOW[parse(r.date).getDay()]}){r.memo ? ` · ${r.memo}` : ''}</div></div>
+      <div className="min-w-0 flex-1"><b className="text-[15px]">{p.name} · {r.type}</b>{r.status === '대기' && r.type === '휴무' && lateReq(r, s.settings.reqDeadline) && <Chip tone="warn">마감 뒤</Chip>}<div className="num text-[13px] text-sub">{md(r.date)} ({DOW[parse(r.date).getDay()]}){r.memo ? ` · ${r.memo}` : ''}</div></div>
       {r.status === '대기' ? <div className="flex gap-1.5"><Btn kind="soft" size="sm" onClick={() => { s.decideReq(r.id, '반려'); show('반려했어요 · 직원에게 알렸어요'); }}>반려</Btn><Btn kind="primary" size="sm" onClick={() => { s.decideReq(r.id, '승인'); show(r.type === '휴무' ? '승인했어요 · 그날 근무를 비웠어요' : '승인했어요'); }}>승인</Btn></div>
         : <Chip tone={r.status === '승인' ? 'good' : 'bad'}>{r.status}</Chip>}
     </div>); };
   return (
     <div className="max-w-[640px]">
-      {pend.length === 0 ? <Empty>기다리는 요청이 없어요</Empty> : <Card className="py-1">{pend.map((r) => <R key={r.id} r={r} />)}</Card>}
+      {fixes.length > 0 && <>
+        <h3 className="mb-2 px-1 text-[14px] font-semibold text-sub">출퇴근 기록 수정 요청</h3>
+        <Card className="mb-6 py-1">{fixes.map((f) => { const p = s.staff.find((x) => x.id === f.staffId); const a = s.att.find((x) => x.staffId === f.staffId && x.date === f.date); if (!p) return null; return (
+          <div key={f.id} className="border-b border-line py-3.5 last:border-0">
+            <div className="flex items-center gap-3"><Avatar name={p.name} color={p.color} size={34} />
+              <div className="min-w-0 flex-1"><b className="text-[15px]">{p.name} · {md(f.date)} ({DOW[parse(f.date).getDay()]})</b>
+                <div className="num text-[13px] text-sub">요청 {f.in != null ? `출근 ${hm(f.in)} · ` : ''}{f.out != null ? `퇴근 ${hm(f.out)}` : ''}{f.memo ? ` · ${f.memo}` : ''}</div>
+                <div className="num text-[12.5px] text-faint">지금 기록 출근 {a?.in ? hm(a.in.t) : '—'} · 퇴근 {a?.out ? hm(a.out.t) : '—'}</div></div></div>
+            <div className="mt-2.5 flex justify-end gap-1.5"><Btn kind="soft" size="sm" onClick={() => { s.decideFix(f.id, '반려'); show('반려했어요 · 직원에게 알렸어요'); }}>반려</Btn><Btn kind="primary" size="sm" onClick={() => { s.decideFix(f.id, '승인'); show('기록을 고쳤어요 · 원래 기록도 남아요'); }}>승인하고 고치기</Btn></div>
+          </div>); })}</Card>
+      </>}
+      {pend.length === 0 ? <Empty>{fixes.length ? '기다리는 휴무·일정 요청이 없어요' : '기다리는 요청이 없어요'}</Empty> : <Card className="py-1">{pend.map((r) => <R key={r.id} r={r} />)}</Card>}
       {done.length > 0 && <><h3 className="mb-2 mt-6 px-1 text-[14px] font-semibold text-sub">처리한 요청</h3><Card className="py-1">{done.map((r) => <R key={r.id} r={r} />)}</Card></>}
     </div>
   );

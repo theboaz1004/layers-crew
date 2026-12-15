@@ -27,7 +27,7 @@ export async function loadAll(me: Me) {
   const mgr = me.role === 'manager' || me.isAdmin;
   const from = ymd(addDays(now(), -60)), to = ymd(addDays(now(), 45));
   const q = db();
-  const [st, people, pay, types, shifts, att, edits, rems, reqs, tpls, items, done, notes, nreads, notices, noreads, recipes, guides, vendors, stages, prog, salesR, ideas, likes, news, ai] = await Promise.all([
+  const [st, people, pay, types, shifts, att, edits, rems, reqs, tpls, items, done, notes, nreads, notices, noreads, recipes, guides, vendors, stages, prog, salesR, ideas, likes, news, ai, fixesR, pubR, discR] = await Promise.all([
     q.from('settings').select('*').single(),
     mgr ? q.from('profiles').select('*').order('applied_at') : Promise.all([q.from('crew').select('*'), q.from('profiles').select('*').eq('id', me.id)]).then(([a, b]) => ({ data: [...(must(b) as object[]), ...(must(a) as Array<{ id: string }>).filter((x) => x.id !== me.id)], error: null })),
     mgr ? q.from('staff_pay').select('*') : q.from('staff_pay').select('*').eq('staff_id', me.id),
@@ -54,6 +54,9 @@ export async function loadAll(me: Me) {
     q.from('idea_likes').select('*'),
     q.from('news_items').select('*').order('published_at', { ascending: false }).limit(20),
     q.from('ai_ideas').select('*').order('date', { ascending: false }).limit(1),
+    q.from('att_fix').select('*').gte('date', from).order('created_at', { ascending: false }),
+    q.from('roster_published').select('*').gte('week', ymd(addDays(now(), -21))),
+    q.from('discount_rules').select('*').order('sort'),
   ]);
   type R = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
   const S = must(st) as R;
@@ -93,7 +96,7 @@ export async function loadAll(me: Me) {
     settings: {
       storeName: S.store_name, address: S.address, lat: S.lat ?? 0, lng: S.lng ?? 0, radius: S.radius, locCheck: S.loc_check,
       remindIn: S.remind_in, remindOut: S.remind_out, escalate: S.escalate, showHours: S.show_hours, showPay: S.show_pay, aiIdeas: S.ai_ideas,
-      laborTarget: Number(S.labor_target), minStaff: S.min_staff, closedDays: S.closed_days ?? [6], demoLoc: 'real', joinCode: S.join_code,
+      laborTarget: Number(S.labor_target), minStaff: S.min_staff, closedDays: S.closed_days ?? [6], reqDeadline: S.req_deadline ?? 20, demoLoc: 'real', joinCode: S.join_code,
     } as D.Settings,
     setupDone: !!S.setup_done,
     staff,
@@ -110,6 +113,9 @@ export async function loadAll(me: Me) {
     vendors: (must(vendors) as R[]).map((v) => ({ id: v.id, name: v.name, phone: v.phone, items: v.items, orderDays: v.delivery_days })),
     stages: (must(stages) as R[]).map((s) => ({ id: s.id, group: s.grp, name: s.name })),
     training, sales,
+    discounts: (must(discR) as R[]).map((d) => ({ id: d.id, grp: d.grp, target: d.target, places: d.places, benefit: d.benefit, cond: d.cond })) as D.Discount[],
+    fixes: (must(fixesR) as R[]).map((f) => ({ id: f.id, staffId: f.staff_id, date: f.date, in: f.new_in ? tmin(f.new_in) : undefined, out: f.new_out ? tmin(f.new_out) : undefined, memo: f.memo, status: f.status, createdAt: String(f.created_at).slice(0, 10) })) as D.Fix[],
+    published: Object.fromEntries((must(pubR) as R[]).map((p) => { const d = new Date(p.published_at); return [p.week, `${d.getMonth() + 1}.${d.getDate()} ${hm(d.getHours() * 60 + d.getMinutes())}`]; })),
     ideas: (must(ideas) as R[]).map((i) => ({ id: i.id, by: i.author, at: String(i.created_at).slice(0, 10), kind: i.kind, title: i.title, body: i.body, adopted: i.adopted, likes: lk.filter((l) => l.idea_id === i.id).map((l) => l.staff_id) })),
     live: {
       news: (must(news) as R[]).map((n) => ({ id: n.id, source: n.source, date: String(n.published_at).slice(0, 10), title: n.title, summary: n.summary, url: n.url })),
@@ -177,7 +183,7 @@ export const api = {
   },
   settingsPatch(p: Partial<D.Settings>) {
     const m: Record<string, unknown> = {};
-    const map: Record<string, string> = { storeName: 'store_name', address: 'address', lat: 'lat', lng: 'lng', radius: 'radius', locCheck: 'loc_check', remindIn: 'remind_in', remindOut: 'remind_out', escalate: 'escalate', showHours: 'show_hours', showPay: 'show_pay', aiIdeas: 'ai_ideas', laborTarget: 'labor_target', minStaff: 'min_staff', closedDays: 'closed_days', joinCode: 'join_code' };
+    const map: Record<string, string> = { storeName: 'store_name', address: 'address', lat: 'lat', lng: 'lng', radius: 'radius', locCheck: 'loc_check', remindIn: 'remind_in', remindOut: 'remind_out', escalate: 'escalate', showHours: 'show_hours', showPay: 'show_pay', aiIdeas: 'ai_ideas', laborTarget: 'labor_target', minStaff: 'min_staff', closedDays: 'closed_days', reqDeadline: 'req_deadline', joinCode: 'join_code' };
     for (const [k, v] of Object.entries(p)) if (map[k]) m[map[k]] = v;
     return m;
   },

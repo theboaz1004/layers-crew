@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, BellRing, ChevronRight, Loader2 } from 'lucide-react';
 import { Page } from '../../components/Shell';
-import { Avatar, Btn, Card, Chip, Title, Sheet, inputCls, cx } from '../../components/ui';
+import { Avatar, Btn, Card, Chip, Title, Sheet, Field, inputCls, cx } from '../../components/ui';
 import { useStore, useToast } from '../../store';
 import { useNow } from '../../lib/useNow';
-import { DOW, hm, dur, today, mdDow, nowMin, LIVE } from '../../lib/time';
+import { DOW, hm, dur, today, mdDow, nowMin, toMin, addDays, now, ymd, LIVE } from '../../lib/time';
 import { punchLive, useLive, setPreview } from '../../live';
 import { useNavigate } from 'react-router-dom';
 import { errText } from '../../lib/supa';
@@ -77,6 +77,8 @@ export default function StaffHome() {
         </div>
       </div>
 
+      <FixCard />
+
       {unread.map((n) => (
         <Card key={n.id} className="mt-3">
           <div className="flex items-center gap-2"><Chip tone="brand">중요 공지</Chip><span className="text-[12px] text-faint">{n.date.slice(5).replace('-', '.')}</span></div>
@@ -126,5 +128,60 @@ export default function StaffHome() {
         <Btn kind="primary" size="lg" className="mt-3" disabled={!note.trim()} onClick={() => { s.addNote(me.id, note.trim()); setNote(''); setNoteOpen(false); show('메모를 남겼어요'); }}>남기기</Btn>
       </Sheet>
     </Page>
+  );
+}
+
+const FIX_REASONS = ['퇴근 버튼을 깜빡함', '출근 버튼을 깜빡함', '휴대폰 문제', '기타'];
+/** 출퇴근 기록이 빠진 날 → 직원이 시간을 적어 점장님께 요청 */
+function FixCard() {
+  const s = useStore(); const show = useToast((x) => x.show);
+  const me = s.staff.find((x) => x.id === s.who.staffId);
+  const [open, setOpen] = useState<{ date: string; hasIn?: number } | null>(null);
+  const [f, setF] = useState({ in: '', out: '', memo: '' });
+  if (!me) return null;
+  const d0 = today(), since = ymd(addDays(now(), -14));
+  const mine = s.fixes.filter((x) => x.staffId === me.id);
+  const asked = new Set(mine.filter((x) => x.status !== '승인').map((x) => x.date));
+  const days = new Map<string, { date: string; hasIn?: number }>();
+  for (const a of s.att) if (a.staffId === me.id && a.date >= since && a.date < d0 && a.in && !a.out && !asked.has(a.date)) days.set(a.date, { date: a.date, hasIn: a.in.t });
+  for (const x of s.shifts) if (x.staffId === me.id && x.date >= since && x.date < d0 && !asked.has(x.date) && !s.att.some((a) => a.staffId === me.id && a.date === x.date && a.in)
+    && !s.reqs.some((r) => r.staffId === me.id && r.date === x.date && r.type === '휴무' && r.status === '승인')) days.set(x.date, { date: x.date });
+  const list = [...days.values()].sort((a, b) => b.date.localeCompare(a.date));
+  const pend = mine.filter((x) => x.status === '대기');
+  if (!list.length && !pend.length) return null;
+  const openFor = (m: { date: string; hasIn?: number }) => { const sh = s.shifts.find((x) => x.staffId === me.id && x.date === m.date); setF({ in: m.hasIn != null ? '' : sh ? hm(sh.start) : '', out: sh ? hm(sh.end) : '', memo: m.hasIn != null ? FIX_REASONS[0] : '' }); setOpen(m); };
+  const send = () => {
+    if (!open) return;
+    s.addFix({ staffId: me.id, date: open.date, in: open.hasIn == null && f.in ? toMin(f.in) : undefined, out: f.out ? toMin(f.out) : undefined, memo: f.memo });
+    setOpen(null); show('점장님께 보냈어요 · 승인되면 알려 드려요');
+  };
+  const bad = !open ? true : !f.memo || !f.out || (open.hasIn == null && !f.in) || toMin(f.out) <= (open.hasIn ?? (f.in ? toMin(f.in) : 0));
+  return (
+    <Card className="mt-3">
+      <b className="block text-[16px]">출퇴근 기록이 빠진 날</b>
+      <span className="text-[13px] text-sub">시간을 알려 주면 점장님이 확인하고 고쳐요</span>
+      <div className="mt-2">
+        {list.map((m) => (
+          <div key={m.date} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
+            <span className="flex-1 text-[15px]">{mdDow(m.date)} <span className="text-[13px] text-sub">{m.hasIn != null ? `출근 ${hm(m.hasIn)} · 퇴근 기록 없음` : '출퇴근 기록 없음'}</span></span>
+            <Btn kind="soft" size="sm" onClick={() => openFor(m)}>시간 알려 주기</Btn>
+          </div>))}
+        {pend.map((x) => (
+          <div key={x.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
+            <span className="flex-1 text-[15px]">{mdDow(x.date)} <span className="num text-[13px] text-sub">{x.in != null ? `출근 ${hm(x.in)} · ` : ''}{x.out != null ? `퇴근 ${hm(x.out)}` : ''}</span></span>
+            <Chip tone="warn">확인 중</Chip>
+          </div>))}
+      </div>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? `${mdDow(open.date)} 기록 알려 주기` : ''}>
+        {open?.hasIn != null && <p className="mb-3 text-[14px] text-sub">출근 {hm(open.hasIn)}은 기록돼 있어요. 퇴근한 시간만 알려 주세요.</p>}
+        <div className="grid grid-cols-2 gap-2">
+          {open?.hasIn == null && <Field label="출근한 시간"><input type="time" className={inputCls} value={f.in} onChange={(e) => setF({ ...f, in: e.target.value })} /></Field>}
+          <Field label="퇴근한 시간"><input type="time" className={inputCls} value={f.out} onChange={(e) => setF({ ...f, out: e.target.value })} /></Field>
+        </div>
+        <Field label="사유"><div className="flex flex-wrap gap-1.5">{FIX_REASONS.map((r) => <button key={r} onClick={() => setF({ ...f, memo: r })} className={cx('h-9 rounded-full px-3.5 text-[13px] font-semibold', f.memo === r ? 'bg-ink text-bg' : 'bg-surface')}>{r}</button>)}</div></Field>
+        <Btn kind="primary" size="lg" disabled={bad} onClick={send}>점장님께 보내기</Btn>
+        <p className="mt-3 text-center text-[12.5px] text-faint">실제로 일한 시간을 적어 주세요. 고친 기록은 원래 기록과 함께 남아요.</p>
+      </Sheet>
+    </Card>
   );
 }

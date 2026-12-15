@@ -64,6 +64,9 @@ export function Settings() {
     <Page back title="매장·출퇴근 설정">
       <Title>쉬는 요일</Title>
       <Card className="p-3"><ClosedDays /><p className="mt-2.5 px-1 text-[12.5px] text-sub">쉬는 날은 근무표에서 회색으로 보이고, 인원 부족 표시를 하지 않아요.</p></Card>
+      <Title>휴무 요청 마감일</Title>
+      <Card className="p-3"><Seg items={[{ v: '0', l: '없음' }, { v: '15', l: '15일' }, { v: '20', l: '20일' }, { v: '25', l: '25일' }]} value={String(st.reqDeadline ?? 0)} onChange={(v) => s.setSettings({ reqDeadline: Number(v) })} />
+        <p className="mt-2.5 px-1 text-[12.5px] text-sub">{st.reqDeadline ? `다음 달 휴무는 매월 ${st.reqDeadline}일까지 받아요. 3일 전에 직원에게 알리고, 마감 다음 날 점장님께 알려요. 늦게 온 요청은 "마감 뒤"로 표시돼요.` : '마감일 없이 언제든 받아요.'}</p></Card>
       <Title>근무 시간대</Title>
       <ShiftTypesEditor />
       <p className="mt-2 px-1 text-[12.5px] text-faint">근무표에서 칸을 누를 때 고를 수 있는 시간이에요. 필요 없는 건 ✕로 빼요.</p>

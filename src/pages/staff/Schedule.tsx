@@ -34,6 +34,7 @@ export default function StaffSchedule() {
             <i className={cx('mt-1 h-1.5 w-1.5 rounded-full', w ? (sel === d ? 'bg-bg' : 'bg-brand') : 'bg-transparent')} />
           </button>); })}
       </div>
+      {s.shifts.some((x) => x.date >= days[0] && x.date <= days[6]) && !s.published[days[0]] && days[6] >= today() && <p className="mt-2 px-1 text-[12.5px] text-sub">이 주 근무표는 아직 확정 전이에요. 바뀔 수 있어요.</p>}
       <div className="mt-4"><Seg items={[{ v: 'me', l: '내 근무' }, { v: 'all', l: '매장 전체' }]} value={view} onChange={setView} /></div>
       <Card className="mt-3">
         <div className="text-[13px] text-sub">{mdDow(sel)}</div>
@@ -61,7 +62,7 @@ export default function StaffSchedule() {
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title="휴무·일정 요청">
         <div className="mb-4"><Seg items={[{ v: '휴무', l: '하루 쉬기' }, { v: '개인일정', l: '일부 시간만' }]} value={f.type} onChange={(v) => setF({ ...f, type: v })} /></div>
-        <Field label="날짜"><input type="date" className={inputCls} value={f.date} min={today()} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+        <Field label="날짜" hint={s.settings.reqDeadline ? `다음 달 휴무는 매월 ${s.settings.reqDeadline}일까지 요청해 주세요` : undefined}><input type="date" className={inputCls} value={f.date} min={today()} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         <Field label={f.type === '휴무' ? '사유 (선택)' : '가능한 시간과 사유'}><input className={inputCls} value={f.memo} onChange={(e) => setF({ ...f, memo: e.target.value })} placeholder={f.type === '휴무' ? '예: 가족 행사' : '예: 오후 4시까지만 가능 (병원)'} /></Field>
         <Btn kind="primary" size="lg" disabled={f.type === '개인일정' && !f.memo.trim()} onClick={() => { s.addReq({ staffId: me.id, type: f.type, date: f.date, memo: f.memo.trim() }); setOpen(false); show('점장님께 요청을 보냈어요'); }}>보내기</Btn>
       </Sheet>

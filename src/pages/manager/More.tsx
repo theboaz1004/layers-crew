@@ -60,7 +60,7 @@ export function More() {
     ] },
     { t: '설정', items: [
       { to: '/m/more/join', i: Link2, l: '가입 링크', d: '카톡으로 보내는 링크와 QR' },
-      { to: '/m/more/settings', i: CalendarOff, l: '쉬는 요일·근무 시간대', d: '일요일 휴무, 오픈·마감 시간' },
+      { to: '/m/more/settings', i: CalendarOff, l: '쉬는 요일·근무 시간대', d: '일요일 휴무, 휴무 요청 마감일, 근무 시간대' },
       { to: '/m/more/settings#alarm', i: Bell, l: '출퇴근·알림', d: '위치 확인, 깜빡함 알림 시간' },
       { to: '/m/more/settings#share', i: Settings2, l: '직원에게 보일 것', d: '이번 달 근무시간 공개' },
       ...(LIVE ? [] : [{ to: '/m/setup', i: Sparkles, l: '처음 설정 다시 보기' }, { to: '/o', i: FileText, l: '대표님 요약 미리보기' }]),

@@ -40,7 +40,7 @@ export function StaffList() {
         <Card className="py-1">{alerts.map((a, i) => (
           <Row key={i} onClick={undefined} left={<span className="flex items-center gap-2"><Avatar name={a.s.name} color={a.s.color} size={24} />{a.s.name} · {a.kind}</span>}
             right={a.days === -999 ? <Chip tone="bad">등록 필요</Chip> : <Chip tone={a.days <= 7 ? 'bad' : 'warn'}>{a.days < 0 ? `${-a.days}일 지남` : `${a.days}일 남음`}</Chip>} />))}</Card>
-        <p className="mt-2 px-1 text-[12.5px] text-faint">만료 30일 전과 7일 전에 점장에게 알림이 가요.</p>
+        <p className="mt-2 px-1 text-[12.5px] text-faint">만료 30일 전, 7일 전, 당일 오전 10시에 점장님께 알림이 가요. 보건증은 본인에게도 알려요.</p>
       </>}
       <Title>함께 일하는 사람 {active.length}</Title>
       <Card className="py-1">{active.map((p) => (

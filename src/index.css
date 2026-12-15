@@ -105,3 +105,7 @@
 @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes pop { 0% { transform: scale(.96); } 60% { transform: scale(1.02); } 100% { transform: scale(1); } }
+
+/* 로고: 어두운 화면에서는 흰색 */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo-img { filter: invert(1); } }
+:root[data-theme="dark"] .logo-img { filter: invert(1); }

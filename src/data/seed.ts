@@ -10,6 +10,8 @@ export interface Punch { t: number; loc: Loc }
 export interface Edit { by: string; at: string; reason: string; before: { in?: number; out?: number } }
 export interface Att { staffId: string; date: string; in?: Punch; out?: Punch; edits: Edit[]; reminded?: string[] }
 export interface Req { id: string; staffId: string; type: '휴무' | '개인일정'; date: string; memo: string; status: '대기' | '승인' | '반려'; createdAt: string }
+export interface Fix { id: string; staffId: string; date: string; in?: number; out?: number; memo: string; status: '대기' | '승인' | '반려'; createdAt: string } // 직원이 보낸 출퇴근 기록 수정 요청
+export interface Discount { id: string; grp: string; target: string; places: string; benefit: string; cond: string } // 할인·결제 규정
 export interface CheckItem { id: string; text: string; photo: boolean }
 export interface CheckTpl { id: string; name: string; when: string; items: CheckItem[] }
 export interface CheckDone { by: string; at: string; photo?: boolean }
@@ -27,6 +29,7 @@ export interface Settings {
   showHours: boolean; showPay: boolean; aiIdeas: boolean; laborTarget: number;
   minStaff: number[]; // 월~일
   closedDays: number[]; // 매장 쉬는 요일 (0=월 … 6=일)
+  reqDeadline: number; // 다음 달 휴무 요청 마감일 (매월 N일, 0 = 없음)
   demoLoc: 'real' | 'store' | 'outside';
   joinCode: string;
 }
@@ -176,3 +179,9 @@ export const SEASONAL: Record<number, Array<{ name: string; idea: string }>> = {
   1: [{ name: '딸기', idea: '딸기 크림 크로플' }, { name: '한라봉', idea: '한라봉 에이드' }, { name: '브로콜리', idea: '브로콜리 크림 수프' }, { name: '대파', idea: '대파 크림치즈 베이글' }],
 };
 export const AI_IDEA = { date: '2026-12-15', title: '구운 귤 리코타 토스트', body: '귤을 반으로 잘라 설탕을 살짝 뿌려 구운 뒤, 리코타 샐러드에 쓰는 리코타를 바른 토스트에 올립니다. 지금 있는 재료(리코타·식빵)를 그대로 써서 원가 부담이 적고, 겨울 제철 과일이라 사진이 따뜻하게 나옵니다.', uses: ['리코타 치즈', '식빵', '귤'] };
+
+// 체험판용 가짜 할인 규정 (실제 규정은 서버에만 있음)
+export const DISCOUNTS: Discount[] = [
+  { id: 'd1', grp: '직원', target: '매장 직원', places: '', benefit: '음료 1잔 무료 / 일\n브런치 정상가의 20% 할인', cond: '본인 한정' },
+  { id: 'd2', grp: '제휴업체 할인', target: '제휴 사업장 이용 고객', places: '예시빌딩 · 예시식당, 예시미용실', benefit: '당일 영수증 지참 시 1,000원 할인', cond: '영수증 확인\n영수증에 확인되는 인원까지 적용' },
+];

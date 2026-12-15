@@ -15,7 +15,7 @@ const MSG: Record<string, string> = {
   'User already registered': '이미 가입된 번호예요',
   'User is banned': '이 계정은 사용할 수 없어요. 점장님께 문의해 주세요',
   already_in: '이미 출근했어요', already_out: '이미 퇴근했어요', not_in: '먼저 출근을 눌러 주세요', not_active: '아직 승인되지 않은 계정이에요',
-  already_setup: '이미 처음 설정을 마쳤어요', admin_no_punch: '관리자 계정은 출퇴근을 기록하지 않아요',
+  already_setup: '이미 처음 설정을 마쳤어요', admin_no_punch: '관리자 계정은 출퇴근을 기록하지 않아요', att_fix_one_pending: '그날은 이미 보낸 요청이 있어요', bad_week: '주 시작일이 맞지 않아요',
   forbidden: '권한이 없어요', not_pending: '이미 처리된 요청이에요', reason_required: '사유를 골라 주세요', out_before_in: '퇴근이 출근보다 빨라요',
   only_admin_can_make_manager: '점장 지정은 관리자만 할 수 있어요', cannot_retire_self: '자기 자신은 퇴사 처리할 수 없어요',
 };

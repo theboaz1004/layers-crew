@@ -15,6 +15,7 @@ interface Data {
   stages: D.Stage[]; training: Record<string, Record<string, { at: string; by: string }>>;
   sales: Record<string, number>; ideas: D.Idea[];
   settings: D.Settings; setupDone: boolean; shiftTypes: D.ShiftType[];
+  fixes: D.Fix[]; published: Record<string, string>; discounts: D.Discount[]; // 근무표를 직원에게 알린 주 (월요일 → 알린 때)
 }
 interface Actions {
   login: (w: Who) => void;
@@ -37,6 +38,8 @@ interface Actions {
   addIdea: (i: Omit<D.Idea, 'id' | 'likes' | 'adopted' | 'at'>) => void; likeIdea: (id: string, by: string) => void; adoptIdea: (id: string) => void;
   addRecipe: (r: Omit<D.Recipe, 'id'>) => void;
   setSettings: (p: Partial<D.Settings>) => void; finishSetup: () => void | Promise<void>; setShiftTypes: (t: D.ShiftType[]) => void;
+  addFix: (f: Omit<D.Fix, 'id' | 'status' | 'createdAt'>) => void; cancelFix: (id: string) => void; decideFix: (id: string, st: '승인' | '반려') => void;
+  publishWeek: (monday: string) => number | Promise<number>;
   resetDemo: () => void;
 }
 
@@ -55,15 +58,15 @@ const fresh = (): Data => {
     stages: D.STAGES, training: D.TRAINING, sales, ideas: D.IDEAS,
     settings: { storeName: '레이어스', address: '호수공원 앞 (체험판 주소)', lat: 37.5665, lng: 126.978, radius: 100, locCheck: true,
       remindIn: [-5, 0, 5], remindOut: [0, 5], escalate: true, showHours: true, showPay: false, aiIdeas: true, laborTarget: 0.3,
-      minStaff: [3, 3, 3, 3, 3, 4, 4], closedDays: [], demoLoc: 'store', joinCode: 'LYR-7K2Q' },
-    setupDone: true, shiftTypes: D.SHIFT_TYPES,
+      minStaff: [3, 3, 3, 3, 3, 4, 4], closedDays: [], reqDeadline: 20, demoLoc: 'store', joinCode: 'LYR-7K2Q' },
+    setupDone: true, shiftTypes: D.SHIFT_TYPES, fixes: [], published: {}, discounts: D.DISCOUNTS,
   };
 };
 const empty = (): Data => ({
   who: { role: 'guest', staffId: '' }, staff: [], shifts: [], att: [], reqs: [], tpls: [], runs: {}, notes: [], notices: [], recipes: [], guides: [], vendors: [],
   stages: [], training: {}, sales: {}, ideas: [],
-  settings: { storeName: '레이어스', address: '', lat: 0, lng: 0, radius: 100, locCheck: true, remindIn: [-5, 0, 5], remindOut: [0, 5], escalate: true, showHours: true, showPay: false, aiIdeas: false, laborTarget: 0.3, minStaff: [3, 3, 3, 3, 3, 4, 4], closedDays: [6], demoLoc: 'real', joinCode: '' },
-  setupDone: true, shiftTypes: [],
+  settings: { storeName: '레이어스', address: '', lat: 0, lng: 0, radius: 100, locCheck: true, remindIn: [-5, 0, 5], remindOut: [0, 5], escalate: true, showHours: true, showPay: false, aiIdeas: false, laborTarget: 0.3, minStaff: [3, 3, 3, 3, 3, 4, 4], closedDays: [6], reqDeadline: 20, demoLoc: 'real', joinCode: '' },
+  setupDone: true, shiftTypes: [], fixes: [], published: {}, discounts: [],
 });
 const uid = (p: string) => p + Math.random().toString(36).slice(2, 8);
 const safeStorage = createJSONStorage(() => {
@@ -147,10 +150,18 @@ export const useStore = create<Data & Actions>()(persist((set, get) => ({
   setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
   finishSetup: () => { set({ setupDone: true }); },
   setShiftTypes: (t) => set({ shiftTypes: t }),
+  addFix: (f) => set((s) => ({ fixes: [{ ...f, id: uid('f'), status: '대기', createdAt: today() }, ...s.fixes] })),
+  cancelFix: (id) => set((s) => ({ fixes: s.fixes.filter((x) => x.id !== id) })),
+  decideFix: (id, st) => {
+    const f = get().fixes.find((x) => x.id === id); if (!f) return;
+    set((s) => ({ fixes: s.fixes.map((x) => x.id === id ? { ...x, status: st } : x) }));
+    if (st === '승인') { const a = get().att.find((x) => x.staffId === f.staffId && x.date === f.date); get().editAtt(f.staffId, f.date, { in: f.in ?? a?.in?.t, out: f.out ?? a?.out?.t }, `직원 요청${f.memo ? ': ' + f.memo : ''}`); }
+  },
+  publishWeek: (monday) => { set((s) => ({ published: { ...s.published, [monday]: stamp() } })); return get().staff.filter((p) => p.status === 'active' && get().shifts.some((x) => x.staffId === p.id && x.date >= monday && x.date <= ymd(addDays(parse(monday), 6)))).length; },
   resetDemo: () => set({ ...fresh() }),
 }), LIVE
   ? { name: 'layers-crew-live', storage: safeStorage, partialize: () => ({}) } // 실제 모드: 휴대폰에 직원 정보를 남기지 않는다
-  : { name: 'layers-crew-demo-v1', storage: safeStorage, version: 2, migrate: () => fresh() as unknown as Data & Actions }));
+  : { name: 'layers-crew-demo-v1', storage: safeStorage, version: 3, migrate: () => fresh() as unknown as Data & Actions }));
 
 export const useToast = create<{ msg: string | null; show: (m: string) => void }>((set) => ({
   msg: null, show: (m) => { set({ msg: m }); setTimeout(() => set({ msg: null }), 2200); },

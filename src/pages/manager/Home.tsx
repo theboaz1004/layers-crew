@@ -27,6 +27,7 @@ export default function ManagerHome() {
   const alerts = [
     pending.length > 0 && { to: '/m/staff', icon: UserPlus, tone: 'brand', t: `가입 승인 대기 ${pending.length}명`, d: pending.map((p) => p.name).join(', ') },
     missing.length > 0 && { to: '/m/schedule?tab=att', icon: BellRing, tone: 'bad', t: `미출근 ${missing.length}명`, d: missing.map((r) => `${r.p.name} ${hm(r.sh.start)} 근무 · 직원에게 알림 ${(s.att.find((a) => a.staffId === r.p.id && a.date === d)?.reminded ?? []).filter((x) => !x.includes('점장')).length}회 보냄`).join(', ') },
+    s.fixes.some((f) => f.status === '대기') && { to: '/m/schedule?tab=req', icon: CalendarClock, tone: 'warn', t: `기록 수정 요청 ${s.fixes.filter((f) => f.status === '대기').length}건`, d: s.fixes.filter((f) => f.status === '대기').map((f) => `${s.staff.find((x) => x.id === f.staffId)?.name} ${f.date.slice(5).replace('-', '.')}`).join(', ') },
     reqs.length > 0 && { to: '/m/schedule?tab=req', icon: CalendarClock, tone: 'warn', t: `휴무·일정 요청 ${reqs.length}건`, d: reqs.map((r) => `${s.staff.find((x) => x.id === r.staffId)?.name} ${r.type}`).join(', ') },
     docs.length > 0 && { to: '/m/staff', icon: FileWarning, tone: 'warn', t: `서류 확인 ${docs.length}건`, d: docs.slice(0, 2).map((x) => `${x.s.name} ${x.kind}${x.days > -999 ? ` ${x.days < 0 ? '만료' : x.days + '일'}` : ''}`).join(', ') },
   ].filter(Boolean) as Array<{ to: string; icon: typeof UserPlus; tone: string; t: string; d: string }>;

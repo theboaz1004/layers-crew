@@ -4,7 +4,7 @@ import { supa, errText } from './lib/supa';
 import { api, loadAll, fetchMe, currentPos, type Me, type Live } from './lib/api';
 import { useStore, useToast, type Who } from './store';
 import * as D from './data/seed';
-import { today, LIVE } from './lib/time';
+import { today, hm, LIVE } from './lib/time';
 import { syncPush, dropPush } from './lib/push';
 import type { Loc } from './lib/geo';
 
@@ -36,6 +36,8 @@ export async function reload(): Promise<void> {
       const asAdmin = me.isAdmin || !!(import.meta.env.VITE_E2E && (window as unknown as Record<string, unknown>).__e2eAdmin); // 자동 점검용
       const who: Who = { role: mgr && !(asAdmin && useLive.getState().preview) ? 'manager' : 'staff', staffId: me.id };
       const cur = useStore.getState();
+      // 읽는 사이에 저장이 있었거나 아직 저장 중이면, 이번에 읽은 (예전) 값으로 화면을 덮지 않는다. 저장이 끝나면 다시 읽는다
+      if ((busy > 0 || later.size > 0 || tick !== tick0) && useLive.getState().ready && cur.who.role !== 'guest') return;
       useStore.setState({
         ...d, who,
         // 아직 서버에 보내는 중인 설정·시간대는 화면 값을 그대로 둔다 (새로 읽은 값이 덮어쓰지 않게)
@@ -56,9 +58,12 @@ export async function reload(): Promise<void> {
 const soon = () => { clearTimeout(reloadTimer); reloadTimer = setTimeout(reload, 250); };
 
 /** 서버에 보내고, 실패하면 알려 주고 원래대로 되돌린다 */
-const send = (fn: () => Promise<unknown>) => { fn().then(soon, (e) => { toast(errText(e)); soon(); }); };
+let busy = 0; // 지금 서버에 보내는 중인 저장 수
+/** 서버에 저장하는 동안 표시 (끝나면 화면을 다시 읽는다) */
+async function saving<T>(fn: () => Promise<T>): Promise<T> { tick++; busy++; try { return await fn(); } finally { busy--; tick++; soon(); } }
+const send = (fn: () => Promise<unknown>) => { saving(fn).catch((e) => toast(errText(e))); };
 const later = new Map<string, ReturnType<typeof setTimeout>>();
-const debounce = (key: string, fn: () => Promise<unknown>, ms = 600) => { clearTimeout(later.get(key)); later.set(key, setTimeout(() => { later.delete(key); fn().catch((e) => { toast(errText(e)); soon(); }); }, ms)); };
+const debounce = (key: string, fn: () => Promise<unknown>, ms = 600) => { tick++; clearTimeout(later.get(key)); later.set(key, setTimeout(() => { later.delete(key); saving(fn).catch((e) => toast(errText(e))); }, ms)); };
 
 let pendingSettings: Record<string, unknown> = {};
 let pendingLocal: Partial<D.Settings> = {};
@@ -156,6 +161,14 @@ export function initLive() {
         o.finishSetup(); await reload();
       } catch (e) { toast(errText(e)); throw e; }
     }) as never,
+    addFix: (f) => { o.addFix(f); send(() => api.insert('att_fix', { date: f.date, new_in: f.in != null ? hm(f.in) + ':00' : null, new_out: f.out != null ? hm(f.out) + ':00' : null, memo: f.memo })); },
+    cancelFix: (id) => { o.cancelFix(id); send(() => api.remove('att_fix', { id })); },
+    decideFix: (id, st) => { useStore.setState((x) => ({ fixes: x.fixes.map((y) => y.id === id ? { ...y, status: st } : y) })); send(() => api.rpc('decide_fix', { req: id, decision: st })); },
+    publishWeek: ((monday: string) => saving(async () => {
+      const n = Number(await api.rpc('publish_week', { monday }));
+      const d = new Date(); useStore.setState((x) => ({ published: { ...x.published, [monday]: `${d.getMonth() + 1}.${d.getDate()} ${hm(d.getHours() * 60 + d.getMinutes())}` } }));
+      return n;
+    })) as never,
     resetDemo: () => {},
   });
 
@@ -164,7 +177,7 @@ export function initLive() {
   const later0 = () => setTimeout(() => toast(PREVIEW_MSG), 0);
   const st0 = useStore.getState() as unknown as Record<string, unknown>;
   const guard: Record<string, unknown> = {};
-  for (const k of ['approve', 'reject', 'retire', 'updateStaff', 'editAtt', 'setShift', 'removeShift', 'addReq', 'decideReq', 'checkItem', 'setTpl', 'addNote', 'addNotice', 'toggleStage', 'setSales', 'addIdea', 'likeIdea', 'adoptIdea', 'addRecipe', 'setSettings', 'setShiftTypes']) {
+  for (const k of ['approve', 'reject', 'retire', 'updateStaff', 'editAtt', 'setShift', 'removeShift', 'addReq', 'decideReq', 'checkItem', 'setTpl', 'addNote', 'addNotice', 'toggleStage', 'setSales', 'addIdea', 'likeIdea', 'adoptIdea', 'addRecipe', 'setSettings', 'setShiftTypes', 'addFix', 'cancelFix', 'decideFix', 'publishWeek']) {
     const fn = st0[k] as (...a: unknown[]) => unknown;
     guard[k] = (...a: unknown[]) => { if (previewing()) { later0(); return undefined; } return fn(...a); };
   }

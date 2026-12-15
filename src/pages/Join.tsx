@@ -7,6 +7,7 @@ import { LIVE } from '../lib/time';
 import { api } from '../lib/api';
 import { errText } from '../lib/supa';
 import { reload } from '../live';
+import { Logo } from '../components/Logo';
 
 const fmtPhone = (v: string) => { const d = v.replace(/\D/g, '').slice(0, 11); return d.length > 7 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d; };
 
@@ -42,8 +43,8 @@ export function Join() {
   );
   return (
     <div className="mx-auto min-h-screen max-w-[480px] px-6" style={{ paddingTop: 'calc(env(safe-area-inset-top) + 40px)', paddingBottom: 40 }}>
-      <div className="text-[13px] font-bold tracking-[.3em] text-sub">LAYERS CREW</div>
-      <h1 className="mt-3 text-[28px] font-bold leading-tight tracking-[-0.03em]">{first ? <>관리자 계정을<br />만들어요</> : <>{storeName}에<br />합류해요</>}</h1>
+      <Logo className="h-9" />
+      <h1 className="mt-5 text-[28px] font-bold leading-tight tracking-[-0.03em]">{first ? <>관리자 계정을<br />만들어요</> : <>{storeName}에<br />합류해요</>}</h1>
       <p className="mt-2 text-[14px] text-sub">{first ? '처음 한 번만 하는 가입이에요. 관리자는 시스템만 관리하고, 매장 일은 점장님이 해요.' : '가입하면 점장님이 승인한 뒤 바로 쓸 수 있어요.'}</p>
       <form className="mt-8" onSubmit={(e) => { e.preventDefault(); if (!ok || busy) return; void submit(); }}>
         <Field label="이름"><input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="홍길동" autoComplete="name" /></Field>
