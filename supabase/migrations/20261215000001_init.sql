@@ -373,3 +373,16 @@ revoke execute on function public.due_reminders() from public, anon, authenticat
 revoke execute on function public.approve_staff(uuid, public.staff_role, int), public.reject_staff(uuid), public.retire_staff(uuid), public.reset_staff_password(uuid),
   public.punch(text, double precision, double precision, double precision), public.edit_attendance(uuid, date, timestamptz, timestamptz, text), public.decide_request(uuid, text),
   public.copy_week(date, date), public.toggle_like(uuid), public.password_changed() from public, anon;
+
+-- ═════════ 권한 부여 (Supabase의 "새 표 자동 공개"를 꺼 둔 경우에도 동작하도록 직접 준다) ═════════
+-- 표에 들어갈 수 있는지는 여기서, 어떤 행을 보는지는 위의 행 단위 권한이 정한다. 로그인 전(anon)에는 가입 링크 확인만 된다.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.is_active(), public.is_manager(), public.local_now(),
+  public.dist_m(double precision, double precision, double precision, double precision),
+  public.approve_staff(uuid, public.staff_role, int), public.reject_staff(uuid), public.retire_staff(uuid), public.reset_staff_password(uuid),
+  public.password_changed(), public.punch(text, double precision, double precision, double precision),
+  public.edit_attendance(uuid, date, timestamptz, timestamptz, text), public.decide_request(uuid, text), public.copy_week(date, date), public.toggle_like(uuid)
+  to authenticated;
+grant execute on function public.due_reminders() to service_role;
