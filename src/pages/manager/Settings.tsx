@@ -1,0 +1,131 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import QRCode from 'qrcode';
+import { Minus, Plus, Copy, Share2, MapPin } from 'lucide-react';
+import { Page } from '../../components/Shell';
+import { Btn, Card, Field, Title, Toggle, inputCls, cx, Seg } from '../../components/ui';
+import { useStore, useToast } from '../../store';
+import { reminderText } from '../../lib/derive';
+
+const WEEK = ['월', '화', '수', '목', '금', '토', '일'];
+function Line({ t, d, children }: { t: string; d?: string; children: React.ReactNode }) {
+  return <div className="flex items-center gap-3 border-b border-line py-3.5 last:border-0"><div className="flex-1"><b className="block text-[15px] font-semibold">{t}</b>{d && <span className="text-[13px] text-sub">{d}</span>}</div>{children}</div>;
+}
+function Pick({ opts, value, onChange, fmt }: { opts: number[]; value: number[]; onChange: (v: number[]) => void; fmt: (n: number) => string }) {
+  return <div className="flex flex-wrap gap-1.5">{opts.map((o) => { const on = value.includes(o); return <button key={o} onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o].sort((a, b) => a - b))} className={cx('h-9 rounded-full px-3.5 text-[13px] font-semibold', on ? 'bg-ink text-bg' : 'bg-bg text-sub')}>{fmt(o)}</button>; })}</div>;
+}
+export function MinStaff() {
+  const s = useStore();
+  return <div className="grid grid-cols-7 gap-1">{WEEK.map((w, i) => (
+    <div key={w} className="flex flex-col items-center rounded-2xl bg-bg py-2">
+      <span className="text-[12px] text-sub">{w}</span>
+      <button className="p-1 text-sub" aria-label={`${w} 늘리기`} onClick={() => { const m = [...s.settings.minStaff]; m[i] = Math.min(9, m[i] + 1); s.setSettings({ minStaff: m }); }}><Plus size={15} /></button>
+      <b className="num text-[18px]">{s.settings.minStaff[i]}</b>
+      <button className="p-1 text-sub" aria-label={`${w} 줄이기`} onClick={() => { const m = [...s.settings.minStaff]; m[i] = Math.max(1, m[i] - 1); s.setSettings({ minStaff: m }); }}><Minus size={15} /></button>
+    </div>))}</div>;
+}
+
+export function Settings() {
+  const s = useStore(); const show = useToast((x) => x.show); const st = s.settings;
+  const rt = reminderText(st);
+  useEffect(() => { if (location.hash.endsWith('#share')) document.getElementById('share')?.scrollIntoView(); }, []);
+  const here = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition((p) => { s.setSettings({ lat: p.coords.latitude, lng: p.coords.longitude }); show('지금 위치를 매장 위치로 정했어요'); }, () => show('위치를 받을 수 없어요 · 위치 권한을 확인해 주세요')) : show('이 기기는 위치를 지원하지 않아요');
+  const fmt = (base: string) => (m: number) => m < 0 ? `${-m}분 전` : m === 0 ? `${base} 정각` : `${m}분 후`;
+  return (
+    <Page back title="출퇴근·알림">
+      <Title>출퇴근 위치</Title>
+      <Card className="py-1">
+        <Line t="매장에서 눌렀는지 확인" d="버튼을 누르는 순간에만 위치를 봐요"><Toggle label="위치 확인" on={st.locCheck} onChange={(v) => s.setSettings({ locCheck: v })} /></Line>
+        {st.locCheck && <>
+          <Line t="매장 위치" d={st.address}><Btn kind="soft" size="sm" onClick={here}><MapPin size={14} />지금 위치로</Btn></Line>
+          <div className="py-3.5"><b className="mb-2 block text-[15px] font-semibold">매장으로 볼 거리</b><Seg items={[{ v: '50', l: '50m' }, { v: '100', l: '100m' }, { v: '200', l: '200m' }]} value={String(st.radius)} onChange={(v) => s.setSettings({ radius: Number(v) })} /></div>
+        </>}
+      </Card>
+      <Title>깜빡했을 때 알림</Title>
+      <Card>
+        <b className="block text-[15px]">출근 알림</b><span className="mb-2.5 block text-[13px] text-sub">근무 시작 기준 · {rt.in || '보내지 않음'}</span>
+        <Pick opts={[-10, -5, 0, 5, 10]} value={st.remindIn} onChange={(v) => s.setSettings({ remindIn: v })} fmt={fmt('시작')} />
+        <b className="mt-5 block text-[15px]">퇴근 알림</b><span className="mb-2.5 block text-[13px] text-sub">근무 끝 기준 · {rt.out || '보내지 않음'}</span>
+        <Pick opts={[0, 5, 10, 15]} value={st.remindOut} onChange={(v) => s.setSettings({ remindOut: v })} fmt={fmt('끝')} />
+        <div className="mt-5 flex items-center gap-3"><div className="flex-1"><b className="block text-[15px]">점장에게도 알림</b><span className="text-[13px] text-sub">마지막 알림 뒤에도 안 누르면</span></div><Toggle label="점장 알림" on={st.escalate} onChange={(v) => s.setSettings({ escalate: v })} /></div>
+      </Card>
+      <p className="mt-2 px-1 text-[12.5px] text-faint">아이폰은 앱을 홈 화면에 추가해야 알림이 와요. 직원 첫 로그인 때 안내해요.</p>
+      <div id="share"><Title>직원에게 보일 것</Title></div>
+      <Card className="py-1">
+        <Line t="내 근무시간" d="직원이 이번 달 근무시간을 봐요"><Toggle label="근무시간 공개" on={st.showHours} onChange={(v) => s.setSettings({ showHours: v })} /></Line>
+        <Line t="예상 급여" d="꺼 두면 직원에게 금액이 보이지 않아요"><Toggle label="예상 급여 공개" on={st.showPay} onChange={(v) => s.setSettings({ showPay: v })} /></Line>
+      </Card>
+      <Title>그 밖에</Title>
+      <Card className="py-1">
+        <Line t="AI 오늘의 메뉴 아이디어" d="끄면 AI 비용이 들지 않아요"><Toggle label="AI 아이디어" on={st.aiIdeas} onChange={(v) => s.setSettings({ aiIdeas: v })} /></Line>
+        <Line t="인건비 목표" d={`${Math.round(st.laborTarget * 100)}% 이하`}><div className="flex items-center gap-1"><Btn kind="soft" size="sm" onClick={() => s.setSettings({ laborTarget: Math.max(0.15, +(st.laborTarget - 0.01).toFixed(2)) })}><Minus size={14} /></Btn><Btn kind="soft" size="sm" onClick={() => s.setSettings({ laborTarget: Math.min(0.5, +(st.laborTarget + 0.01).toFixed(2)) })}><Plus size={14} /></Btn></div></Line>
+      </Card>
+      <Title>요일별 최소 인원</Title>
+      <Card className="p-3"><MinStaff /></Card>
+    </Page>
+  );
+}
+
+export function JoinBox() {
+  const s = useStore(); const show = useToast((x) => x.show);
+  const url = `${location.origin}${location.pathname}#/join?c=${s.settings.joinCode}`;
+  const [qr, setQr] = useState('');
+  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 360, color: { dark: '#111312', light: '#ffffff' } }).then(setQr).catch(() => setQr('')); }, [url]);
+  const copy = () => navigator.clipboard?.writeText(url).then(() => show('링크를 복사했어요 · 카톡에 붙여 넣으세요'), () => show('복사하지 못했어요'));
+  const share = () => { if (navigator.share) navigator.share({ title: `${s.settings.storeName} 직원 가입`, text: `${s.settings.storeName} 직원 앱 가입 링크예요`, url }).catch(() => {}); else copy(); };
+  return (
+    <>
+      <div className="flex flex-col items-center rounded-[28px] bg-surface p-6">
+        {qr ? <img src={qr} alt="가입 링크 QR" className="h-48 w-48 rounded-2xl bg-white p-2" /> : <div className="h-48 w-48 rounded-2xl bg-surface2" />}
+        <span className="mt-3 text-[13px] text-sub">직원실에 붙여 두거나 카톡으로 보내요</span>
+        <code className="mt-2 max-w-full break-all rounded-xl bg-bg px-3 py-2 text-center text-[12px] text-sub">{url}</code>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2"><Btn kind="primary" onClick={share}><Share2 size={16} />카톡으로 보내기</Btn><Btn kind="soft" onClick={copy}><Copy size={16} />링크 복사</Btn></div>
+    </>
+  );
+}
+export function JoinLink() {
+  const s = useStore(); const show = useToast((x) => x.show);
+  return (
+    <Page back title="가입 링크" sub="링크로 가입 신청하면 점장 승인 뒤 쓸 수 있어요">
+      <JoinBox />
+      <Btn kind="ghost" size="lg" className="mt-4" onClick={() => { s.setSettings({ joinCode: 'LYR-' + Math.random().toString(36).slice(2, 6).toUpperCase() }); show('새 링크로 바꿨어요 · 이전 링크는 더 이상 안 돼요'); }}>새 링크로 바꾸기</Btn>
+      <p className="px-1 text-center text-[12.5px] text-faint">링크가 외부에 퍼졌다면 바꿔 주세요. 승인 없이는 아무도 들어올 수 없어요.</p>
+    </Page>
+  );
+}
+
+export function Setup() {
+  const s = useStore(); const nav = useNavigate(); const show = useToast((x) => x.show);
+  const [step, setStep] = useState(0);
+  const steps = ['매장', '근무 시간대', '최소 인원', '직원 초대', '체크리스트'];
+  const types = s.shiftTypes;
+  const next = () => { if (step < steps.length - 1) setStep(step + 1); else { s.finishSetup(); show('설정을 마쳤어요'); nav('/m'); } };
+  return (
+    <Page back tabs={false}>
+      <div className="flex gap-1.5">{steps.map((t, i) => <i key={t} className={cx('h-1.5 flex-1 rounded-full', i <= step ? 'bg-brand' : 'bg-surface2')} />)}</div>
+      <div className="mt-6 text-[13px] font-semibold text-sub">{step + 1}/{steps.length}</div>
+      <h1 className="mt-1 text-[27px] font-bold tracking-[-0.03em]">{['매장을 알려 주세요', '근무 시간대를 정해요', '하루에 몇 명이 필요해요?', '직원을 초대해요', '체크리스트는 준비돼 있어요'][step]}</h1>
+      <div className="mt-6">
+        {step === 0 && <>
+          <Field label="매장 이름"><input className={inputCls} value={s.settings.storeName} onChange={(e) => s.setSettings({ storeName: e.target.value })} /></Field>
+          <Field label="주소"><input className={inputCls} value={s.settings.address} onChange={(e) => s.setSettings({ address: e.target.value })} /></Field>
+          <p className="text-[13px] text-sub">출퇴근 위치 확인에 쓸 매장 위치는 매장 안에서 "출퇴근·알림" 설정의 "지금 위치로"를 한 번 누르면 정해져요.</p>
+        </>}
+        {step === 1 && <div className="space-y-2">{types.map((t, i) => (
+          <Card key={t.id} className="flex items-center gap-2 p-3">
+            <input className="h-11 w-20 rounded-xl bg-bg px-3 text-[15px] font-semibold" value={t.name} onChange={(e) => s.setShiftTypes(types.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} aria-label="이름" />
+            <input type="time" className="h-11 flex-1 rounded-xl bg-bg px-2 text-[14px]" value={t.start} onChange={(e) => s.setShiftTypes(types.map((x, j) => j === i ? { ...x, start: e.target.value } : x))} aria-label="시작" />
+            <span className="text-faint">–</span>
+            <input type="time" className="h-11 flex-1 rounded-xl bg-bg px-2 text-[14px]" value={t.end} onChange={(e) => s.setShiftTypes(types.map((x, j) => j === i ? { ...x, end: e.target.value } : x))} aria-label="끝" />
+          </Card>))}
+          <Btn kind="soft" size="sm" onClick={() => s.setShiftTypes([...types, { id: 't' + Date.now(), name: '새 근무', start: '12:00', end: '18:00', brk: 30 }])}><Plus size={14} />시간대 추가</Btn>
+        </div>}
+        {step === 2 && <Card className="p-3"><MinStaff /></Card>}
+        {step === 3 && <JoinBox />}
+        {step === 4 && <div className="space-y-2">{s.tpls.map((t) => <Card key={t.id}><b className="text-[16px]">{t.name}</b><span className="ml-2 text-[13px] text-sub">{t.items.length}개 항목 · 사진 {t.items.filter((x) => x.photo).length}개</span><p className="mt-1 text-[13px] text-sub">{t.items.slice(0, 3).map((x) => x.text).join(' · ')} …</p></Card>)}<p className="px-1 text-[13px] text-sub">견본을 그대로 쓰고, 더보기 › 체크리스트에서 언제든 고칠 수 있어요.</p></div>}
+      </div>
+      <div className="mt-8 flex gap-2">{step > 0 && <Btn kind="soft" size="lg" className="!w-auto flex-1" onClick={() => setStep(step - 1)}>이전</Btn>}<Btn kind="primary" size="lg" className="!w-auto flex-[2]" onClick={next}>{step === steps.length - 1 ? '시작하기' : '다음'}</Btn></div>
+    </Page>
+  );
+}

@@ -1,0 +1,22 @@
+// 체험판 기준 시각: 2026-12-15 (화) 10:20. 페이지를 연 뒤로는 실제 시간만큼 흐른다.
+const BASE = new Date(2026, 11, 15, 10, 20, 0).getTime();
+const LOADED = Date.now();
+export const now = () => new Date(BASE + (Date.now() - LOADED));
+export const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+export const pad = (n: number) => String(n).padStart(2, '0');
+export const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const parse = (s: string) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+export const startOfWeek = (d: Date) => addDays(new Date(d.getFullYear(), d.getMonth(), d.getDate()), -((d.getDay() + 6) % 7));
+export const today = () => ymd(now());
+export const nowMin = () => { const d = now(); return d.getHours() * 60 + d.getMinutes(); };
+export const hm = (m: number) => `${pad(Math.floor(m / 60))}:${pad(Math.round(m % 60))}`;
+export const toMin = (s: string) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+export const md = (s: string) => { const d = parse(s); return `${d.getMonth() + 1}.${d.getDate()}`; };
+export const mdDow = (s: string) => { const d = parse(s); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW[d.getDay()]}요일`; };
+export const dowOf = (s: string) => DOW[parse(s).getDay()];
+export const dur = (m: number) => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? (r ? `${h}시간 ${r}분` : `${h}시간`) : `${r}분`; };
+export const won = (n: number) => Math.round(n).toLocaleString('ko-KR') + '원';
+export const man = (n: number) => (n / 10000).toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + '만 원';
+export const daysBetween = (a: string, b: string) => Math.round((parse(b).getTime() - parse(a).getTime()) / 86400000);
+export const stamp = () => { const d = now(); return `${ymd(d)} ${hm(d.getHours() * 60 + d.getMinutes())}`; };

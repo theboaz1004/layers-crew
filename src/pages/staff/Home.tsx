@@ -1,0 +1,117 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { MapPin, BellRing, ChevronRight, Loader2 } from 'lucide-react';
+import { Page } from '../../components/Shell';
+import { Avatar, Btn, Card, Chip, Title, Sheet, inputCls, cx } from '../../components/ui';
+import { useStore, useToast } from '../../store';
+import { useNow } from '../../lib/useNow';
+import { DOW, hm, dur, today, mdDow, nowMin } from '../../lib/time';
+import { locate, locLabel } from '../../lib/geo';
+import { shiftLabel } from '../../lib/derive';
+
+export default function StaffHome() {
+  const t = useNow();
+  const s = useStore();
+  const show = useToast((x) => x.show);
+  const me = s.staff.find((x) => x.id === s.who.staffId)!;
+  const d = today(), m = nowMin();
+  const sh = s.shifts.find((x) => x.staffId === me.id && x.date === d);
+  const att = s.att.find((x) => x.staffId === me.id && x.date === d);
+  const [busy, setBusy] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false); const [note, setNote] = useState('');
+  const punch = async (kind: 'in' | 'out') => {
+    setBusy(true);
+    const loc = s.settings.locCheck ? await locate(s.settings, s.settings.radius, s.settings.demoLoc) : { kind: 'unknown' as const };
+    s.punch(me.id, kind, loc); setBusy(false);
+    show(`${kind === 'in' ? '출근' : '퇴근'}했어요 · ${locLabel(loc)}`);
+  };
+  const late = sh && !att?.in && m >= sh.start + s.settings.remindIn[0];
+  const unread = s.notices.filter((n) => n.important && !n.readBy.includes(me.id));
+  const notes = s.notes.filter((n) => !n.readBy.includes(me.id)).slice(0, 3);
+  const tpl = sh ? (sh.start <= 9 * 60 ? s.tpls.find((x) => x.id === 'open') : sh.end >= 20 * 60 ? s.tpls.find((x) => x.id === 'close') : undefined) : undefined;
+  const run = tpl ? s.runs[`${d}|${tpl.id}`] ?? {} : {};
+  const crew = s.shifts.filter((x) => x.date === d && x.staffId !== me.id).sort((a, b) => a.start - b.start);
+  const next = s.shifts.filter((x) => x.staffId === me.id && x.date > d).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const workedMin = att?.in ? (att.out ? att.out.t : m) - att.in.t : 0;
+
+  return (
+    <Page title={`${me.name.slice(1)}님, 안녕하세요`} sub={`${t.getMonth() + 1}월 ${t.getDate()}일 ${DOW[t.getDay()]}요일`} right={<Link to="/s/me" aria-label="내 정보"><Avatar name={me.name} color={me.color} size={38} /></Link>}>
+      {late && (
+        <div className="mb-3 flex items-center gap-3 rounded-3xl bg-bad-soft px-5 py-4 text-bad">
+          <BellRing size={20} className="shrink-0" />
+          <div className="text-[14px] font-semibold">출근을 아직 안 눌렀어요 · {hm(sh!.start)} 근무</div>
+        </div>
+      )}
+      {/* 출퇴근 */}
+      <div className="rounded-[32px] bg-surface p-6">
+        <div className="flex items-center justify-between text-[14px] text-sub">
+          <span>{sh ? `오늘 ${shiftLabel(sh)} · ${sh.position}` : '오늘은 근무표에 없는 날이에요'}</span>
+          {att?.in && !att.out && <Chip tone="good">근무 중</Chip>}
+        </div>
+        <div className="num mt-3 text-[54px] font-bold leading-none tracking-[-0.04em]">{hm(t.getHours() * 60 + t.getMinutes())}</div>
+        {att?.in && (
+          <div className="mt-4 space-y-1.5 text-[14px]">
+            <div className="flex items-center gap-2"><span className="w-10 text-sub">출근</span><b className="num">{hm(att.in.t)}</b><Chip tone={att.in.loc.kind === 'store' ? 'good' : att.in.loc.kind === 'outside' ? 'warn' : 'muted'}>{locLabel(att.in.loc)}</Chip></div>
+            {att.out && <div className="flex items-center gap-2"><span className="w-10 text-sub">퇴근</span><b className="num">{hm(att.out.t)}</b><Chip tone={att.out.loc.kind === 'store' ? 'good' : att.out.loc.kind === 'outside' ? 'warn' : 'muted'}>{locLabel(att.out.loc)}</Chip></div>}
+            <div className="flex items-center gap-2"><span className="w-10 text-sub">{att.out ? '근무' : '지금'}</span><b>{dur(Math.max(0, workedMin))}</b></div>
+          </div>
+        )}
+        <div className="mt-6">
+          {!att?.in && <Btn kind="primary" size="lg" className="h-16 rounded-3xl text-[18px]" onClick={() => punch('in')} disabled={busy}>{busy ? <><Loader2 size={20} className="animate-spin" />위치 확인 중</> : '출근하기'}</Btn>}
+          {att?.in && !att.out && <Btn kind="line" size="lg" className="h-16 rounded-3xl border-2 border-ink text-[18px]" onClick={() => punch('out')} disabled={busy}>{busy ? <><Loader2 size={20} className="animate-spin" />위치 확인 중</> : '퇴근하기'}</Btn>}
+          {att?.out && <div className="rounded-2xl bg-bg py-4 text-center text-[15px] font-semibold text-sub">오늘 근무가 끝났어요. 수고했어요</div>}
+          {!att?.out && s.settings.locCheck && <p className="mt-3 flex items-center justify-center gap-1 text-[12.5px] text-faint"><MapPin size={13} />누르는 순간 매장에서 눌렀는지 함께 기록해요</p>}
+        </div>
+      </div>
+
+      {unread.map((n) => (
+        <Card key={n.id} className="mt-3">
+          <div className="flex items-center gap-2"><Chip tone="brand">중요 공지</Chip><span className="text-[12px] text-faint">{n.date.slice(5).replace('-', '.')}</span></div>
+          <b className="mt-2 block text-[16px]">{n.title}</b>
+          <p className="mt-1 text-[14px] leading-relaxed text-sub">{n.body}</p>
+          <Btn kind="primary" size="sm" className="mt-3" onClick={() => { s.readNotice(n.id, me.id); show('확인했어요'); }}>확인했어요</Btn>
+        </Card>
+      ))}
+
+      {tpl && (
+        <Link to={`/s/check/${tpl.id}`} className="mt-3 flex items-center gap-4 rounded-3xl bg-surface p-5">
+          <div className="relative h-12 w-12 shrink-0">
+            <svg viewBox="0 0 36 36" className="h-12 w-12 -rotate-90"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--surface2)" strokeWidth="4" /><circle cx="18" cy="18" r="15" fill="none" stroke="var(--brand)" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(Object.keys(run).length / tpl.items.length) * 94.2} 94.2`} /></svg>
+            <span className="num absolute inset-0 flex items-center justify-center text-[12px] font-bold">{Object.keys(run).length}/{tpl.items.length}</span>
+          </div>
+          <div className="flex-1"><b className="block text-[16px]">{tpl.name} 체크리스트</b><span className="text-[13px] text-sub">{tpl.when} · 사진이 필요한 항목 {tpl.items.filter((i) => i.photo).length}개</span></div>
+          <ChevronRight size={20} className="text-faint" />
+        </Link>
+      )}
+
+      <Title action={<button onClick={() => setNoteOpen(true)}>메모 남기기</button>}>인수인계</Title>
+      {notes.length === 0 ? <Card className="text-[14px] text-sub">새로 읽을 메모가 없어요</Card> : notes.map((n) => {
+        const by = s.staff.find((x) => x.id === n.by)!;
+        return (
+          <Card key={n.id} className="mb-2">
+            <div className="flex items-center gap-2 text-[13px] text-sub"><Avatar name={by.name} color={by.color} size={22} /><b className="text-ink">{by.name}</b><span>{n.at.slice(5).replace('-', '.')}</span></div>
+            <p className="mt-2 text-[15px] leading-relaxed">{n.text}</p>
+            <Btn kind="soft" size="sm" className="mt-3" onClick={() => s.readNote(n.id, me.id)}>읽었어요</Btn>
+          </Card>
+        );
+      })}
+
+      <Title>오늘 함께 일해요</Title>
+      <div className="scroll-x -mx-5 flex gap-2 px-5">
+        {crew.map((c) => { const p = s.staff.find((x) => x.id === c.staffId)!; return (
+          <div key={c.id} className="w-[104px] shrink-0 rounded-3xl bg-surface p-4">
+            <Avatar name={p.name} color={p.color} size={34} />
+            <b className="mt-2 block text-[14px]">{p.name}</b>
+            <span className="num block text-[12px] text-sub">{hm(c.start)}–{hm(c.end)}</span>
+            <span className="block text-[12px] text-faint">{c.position}</span>
+          </div>); })}
+      </div>
+      {next && <p className="mt-5 px-1 text-[13px] text-sub">다음 근무 · {mdDow(next.date)} {shiftLabel(next)}</p>}
+
+      <Sheet open={noteOpen} onClose={() => setNoteOpen(false)} title="인수인계 메모">
+        <textarea className={cx(inputCls, 'h-32 py-3')} value={note} onChange={(e) => setNote(e.target.value)} placeholder="다음 근무자가 알아야 할 것 (재료 부족, 예약, 고장 등)" />
+        <Btn kind="primary" size="lg" className="mt-3" disabled={!note.trim()} onClick={() => { s.addNote(me.id, note.trim()); setNote(''); setNoteOpen(false); show('메모를 남겼어요'); }}>남기기</Btn>
+      </Sheet>
+    </Page>
+  );
+}

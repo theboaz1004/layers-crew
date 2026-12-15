@@ -1,0 +1,151 @@
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Page } from '../../components/Shell';
+import { Avatar, Btn, Card, Chip, Field, Seg, Sheet, inputCls, cx, Empty } from '../../components/ui';
+import { useStore, useToast } from '../../store';
+import { addDays, DOW, parse, startOfWeek, today, ymd, md, hm, toMin, now, dur } from '../../lib/time';
+import { locLabel } from '../../lib/geo';
+import { flagOf, flagTone, lateMin, weekPlanned } from '../../lib/derive';
+import type { Shift } from '../../data/seed';
+
+type Tab = 'roster' | 'req' | 'att';
+export default function ManagerSchedule() {
+  const [q, setQ] = useSearchParams();
+  const tab = (q.get('tab') as Tab) || 'roster';
+  const s = useStore();
+  const pend = s.reqs.filter((r) => r.status === '대기').length;
+  return (
+    <Page title="일정" wide>
+      <div className="max-w-[480px]"><Seg items={[{ v: 'roster', l: '근무표' }, { v: 'req', l: `요청${pend ? ` ${pend}` : ''}` }, { v: 'att', l: '출퇴근 기록' }]} value={tab} onChange={(v) => setQ({ tab: v }, { replace: true })} /></div>
+      <div className="mt-4">{tab === 'roster' ? <Roster /> : tab === 'req' ? <Requests /> : <AttLog />}</div>
+    </Page>
+  );
+}
+
+function Roster() {
+  const s = useStore(); const show = useToast((x) => x.show);
+  const [mon, setMon] = useState(ymd(startOfWeek(now())));
+  const [edit, setEdit] = useState<{ staffId: string; date: string } | null>(null);
+  const [f, setF] = useState({ start: '10:00', end: '16:00', brk: 30, position: '홀' });
+  const days = Array.from({ length: 7 }, (_, i) => ymd(addDays(parse(mon), i)));
+  const people = s.staff.filter((x) => x.status === 'active');
+  const find = (sid: string, d: string) => s.shifts.find((x) => x.staffId === sid && x.date === d);
+  const off = (sid: string, d: string) => s.reqs.find((r) => r.staffId === sid && r.date === d && r.status === '승인' && r.type === '휴무');
+  const count = (d: string) => s.shifts.filter((x) => x.date === d && people.some((p) => p.id === x.staffId)).length;
+  const need = (d: string) => s.settings.minStaff[(parse(d).getDay() + 6) % 7];
+  const openEdit = (sid: string, d: string) => { const x = find(sid, d); setF(x ? { start: hm(x.start), end: hm(x.end), brk: x.brk, position: x.position } : { start: '10:00', end: '16:00', brk: 30, position: '홀' }); setEdit({ staffId: sid, date: d }); };
+  const save = () => { if (!edit) return; s.setShift({ id: `${edit.staffId}-${edit.date}`, staffId: edit.staffId, date: edit.date, start: toMin(f.start), end: toMin(f.end), brk: f.brk, position: f.position } as Shift); setEdit(null); show('저장했어요 · 직원에게 알림을 보냈어요'); };
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
+          <button className="flex h-10 w-10 items-center justify-center rounded-full bg-surface" onClick={() => setMon(ymd(addDays(parse(mon), -7)))} aria-label="이전 주"><ChevronLeft size={18} /></button>
+          <b className="num px-2 text-[16px]">{md(days[0])} – {md(days[6])}</b>
+          <button className="flex h-10 w-10 items-center justify-center rounded-full bg-surface" onClick={() => setMon(ymd(addDays(parse(mon), 7)))} aria-label="다음 주"><ChevronRight size={18} /></button>
+        </div>
+        <Btn kind="soft" size="sm" onClick={() => { const n = s.copyWeek(ymd(addDays(parse(mon), -7)), mon); show(n ? `지난주에서 ${n}칸을 가져왔어요` : '가져올 근무가 없어요'); }}>지난주 복사</Btn>
+      </div>
+      <div className="scroll-x -mx-5 mt-4 px-5">
+        <table className="w-full min-w-[760px] border-separate border-spacing-1 text-[12.5px]">
+          <thead><tr>
+            <th className="w-[96px]" />
+            {days.map((d) => { const c = count(d), n = need(d); return (
+              <th key={d} className={cx('pb-1 text-center font-semibold', d === today() ? 'text-brand-text' : 'text-sub')}>
+                <div>{DOW[parse(d).getDay()]} <span className="num">{parse(d).getDate()}</span></div>
+                <div className="mt-1">{c < n ? <Chip tone="bad">{c}/{n}명</Chip> : <span className="num text-[11px] font-medium text-faint">{c}명</span>}</div>
+              </th>); })}
+            <th className="w-[60px] text-right font-semibold text-sub">주간</th>
+          </tr></thead>
+          <tbody>{people.map((p) => { const wk = weekPlanned(p.id, s.shifts, mon); return (
+            <tr key={p.id}>
+              <td className="pr-1"><div className="flex items-center gap-2"><Avatar name={p.name} color={p.color} size={26} /><b className="truncate text-[13px]">{p.name}</b></div></td>
+              {days.map((d) => { const x = find(p.id, d), o = off(p.id, d); return (
+                <td key={d} className="p-0">
+                  <button onClick={() => openEdit(p.id, d)} className={cx('num h-[52px] w-full rounded-2xl text-[12px] leading-tight', x ? 'font-semibold text-white' : o ? 'bg-surface2 text-sub' : 'bg-surface text-faint')} style={x ? { background: p.color } : undefined}>
+                    {x ? <>{hm(x.start)}<br />{hm(x.end)}</> : o ? '휴무' : '+'}
+                  </button>
+                </td>); })}
+              <td className="num text-right text-[12px]"><b>{(wk / 60).toFixed(0)}h</b>{p.role === 'part' && wk >= 900 && <div className="text-[10px] text-faint">주 15h↑</div>}</td>
+            </tr>); })}</tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-[12.5px] text-sub">칸을 누르면 근무를 넣거나 고쳐요. 빨간 숫자는 최소 인원보다 적은 날이에요.</p>
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit ? `${s.staff.find((x) => x.id === edit.staffId)?.name} · ${md(edit.date)} ${DOW[parse(edit.date).getDay()]}` : ''}>
+        <div className="mb-4 flex flex-wrap gap-1.5">{s.shiftTypes.map((ty) => <button key={ty.id} onClick={() => setF({ ...f, start: ty.start, end: ty.end, brk: ty.brk })} className={cx('h-10 rounded-full px-4 text-[13px] font-semibold', f.start === ty.start && f.end === ty.end ? 'bg-ink text-bg' : 'bg-surface')}>{ty.name} {ty.start}–{ty.end}</button>)}</div>
+        <div className="grid grid-cols-2 gap-2"><Field label="시작"><input type="time" className={inputCls} value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></Field><Field label="끝"><input type="time" className={inputCls} value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></Field></div>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="휴게"><select className={inputCls} value={f.brk} onChange={(e) => setF({ ...f, brk: +e.target.value })}>{[0, 30, 60, 90].map((b) => <option key={b} value={b}>{b}분</option>)}</select></Field>
+          <Field label="맡은 자리"><select className={inputCls} value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })}>{['바리스타', '주방', '홀'].map((p) => <option key={p}>{p}</option>)}</select></Field>
+        </div>
+        <div className="mt-2 flex gap-2">
+          {edit && find(edit.staffId, edit.date) && <Btn kind="danger" size="lg" className="!w-auto flex-1" onClick={() => { s.removeShift(`${edit.staffId}-${edit.date}`); setEdit(null); show('근무를 지웠어요'); }}>지우기</Btn>}
+          <Btn kind="primary" size="lg" className="!w-auto flex-[2]" onClick={save}>저장</Btn>
+        </div>
+      </Sheet>
+    </>
+  );
+}
+
+function Requests() {
+  const s = useStore(); const show = useToast((x) => x.show);
+  const pend = s.reqs.filter((r) => r.status === '대기'), done = s.reqs.filter((r) => r.status !== '대기');
+  const R = ({ r }: { r: typeof s.reqs[number] }) => { const p = s.staff.find((x) => x.id === r.staffId)!; return (
+    <div className="flex items-center gap-3 border-b border-line py-3.5 last:border-0">
+      <Avatar name={p.name} color={p.color} size={34} />
+      <div className="min-w-0 flex-1"><b className="text-[15px]">{p.name} · {r.type}</b><div className="num text-[13px] text-sub">{md(r.date)} ({DOW[parse(r.date).getDay()]}){r.memo ? ` · ${r.memo}` : ''}</div></div>
+      {r.status === '대기' ? <div className="flex gap-1.5"><Btn kind="soft" size="sm" onClick={() => { s.decideReq(r.id, '반려'); show('반려했어요 · 직원에게 알렸어요'); }}>반려</Btn><Btn kind="primary" size="sm" onClick={() => { s.decideReq(r.id, '승인'); show(r.type === '휴무' ? '승인했어요 · 그날 근무를 비웠어요' : '승인했어요'); }}>승인</Btn></div>
+        : <Chip tone={r.status === '승인' ? 'good' : 'bad'}>{r.status}</Chip>}
+    </div>); };
+  return (
+    <div className="max-w-[640px]">
+      {pend.length === 0 ? <Empty>기다리는 요청이 없어요</Empty> : <Card className="py-1">{pend.map((r) => <R key={r.id} r={r} />)}</Card>}
+      {done.length > 0 && <><h3 className="mb-2 mt-6 px-1 text-[14px] font-semibold text-sub">처리한 요청</h3><Card className="py-1">{done.map((r) => <R key={r.id} r={r} />)}</Card></>}
+    </div>
+  );
+}
+
+const REASONS = ['출근 버튼을 깜빡함', '퇴근 버튼을 깜빡함', '휴대폰 문제', '외부 업무 (납품·심부름)', '근무표 변경 반영', '기타'];
+function AttLog() {
+  const s = useStore(); const show = useToast((x) => x.show);
+  const [d, setD] = useState(today());
+  const [only, setOnly] = useState(false);
+  const [edit, setEdit] = useState<{ sid: string } | null>(null);
+  const [f, setF] = useState({ in: '', out: '', reason: '' });
+  const rows = s.shifts.filter((x) => x.date === d).sort((a, b) => a.start - b.start).map((sh) => { const a = s.att.find((x) => x.staffId === sh.staffId && x.date === d); return { sh, a, f: flagOf(sh, a), p: s.staff.find((x) => x.id === sh.staffId)! }; })
+    .filter((r) => !only || !['퇴근', '근무 중', '출근 전', '예정'].includes(r.f) || (r.a?.in && r.a.in.loc.kind !== 'store') || (r.a?.out && r.a.out.loc.kind !== 'store'));
+  const cur = edit ? s.att.find((x) => x.staffId === edit.sid && x.date === d) : undefined;
+  const P = ({ label, p }: { label: string; p?: { t: number; loc: { kind: string; dist?: number } } }) => (
+    <span className="flex items-center gap-1.5"><span className="text-faint">{label}</span>{p ? <><b className="num">{hm(p.t)}</b><Chip tone={p.loc.kind === 'store' ? 'good' : p.loc.kind === 'outside' ? 'warn' : 'muted'}>{locLabel(p.loc as never)}</Chip></> : <span className="text-faint">—</span>}</span>
+  );
+  return (
+    <div className="max-w-[640px]">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1">
+          <button className="flex h-10 w-10 items-center justify-center rounded-full bg-surface" onClick={() => setD(ymd(addDays(parse(d), -1)))} aria-label="전날"><ChevronLeft size={18} /></button>
+          <b className="num px-2 text-[16px]">{md(d)} {DOW[parse(d).getDay()]}</b>
+          <button className="flex h-10 w-10 items-center justify-center rounded-full bg-surface disabled:opacity-30" disabled={d >= today()} onClick={() => setD(ymd(addDays(parse(d), 1)))} aria-label="다음날"><ChevronRight size={18} /></button>
+        </div>
+        <button onClick={() => setOnly(!only)} className={cx('h-9 rounded-full px-3.5 text-[13px] font-semibold', only ? 'bg-ink text-bg' : 'bg-surface text-sub')}>확인 필요만</button>
+      </div>
+      <div className="mt-4 space-y-2">
+        {rows.length === 0 && <Empty>확인할 기록이 없어요</Empty>}
+        {rows.map(({ sh, a, f: fl, p }) => (
+          <Card key={sh.id} className="p-4">
+            <div className="flex items-center gap-2.5"><Avatar name={p.name} color={p.color} size={30} /><b className="flex-1 text-[15px]">{p.name} <span className="num text-[13px] font-normal text-sub">{hm(sh.start)}–{hm(sh.end)}</span></b><Chip tone={flagTone(fl)}>{fl === '지각' ? `지각 ${lateMin(sh, a)}분` : fl}</Chip></div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13.5px]"><P label="출근" p={a?.in} /><P label="퇴근" p={a?.out} /></div>
+            {a?.reminded && a.reminded.length > 0 && <div className="mt-2 text-[12.5px] text-sub">알림: {a.reminded.join(' → ')}</div>}
+            {a?.edits.map((e, i) => <div key={i} className="mt-2 rounded-xl bg-bg px-3 py-2 text-[12.5px] text-sub">수정 · {e.at.slice(5)} · {e.reason} (원래 {e.before.in != null ? hm(e.before.in) : '—'}–{e.before.out != null ? hm(e.before.out) : '—'})</div>)}
+            {d <= today() && <Btn kind="soft" size="sm" className="mt-3" onClick={() => { setF({ in: a?.in ? hm(a.in.t) : hm(sh.start), out: a?.out ? hm(a.out.t) : hm(sh.end), reason: '' }); setEdit({ sid: p.id }); }}>기록 고치기</Btn>}
+          </Card>))}
+      </div>
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title="출퇴근 기록 고치기">
+        {cur?.in && <p className="mb-3 text-[13px] text-sub">원래 기록 출근 {hm(cur.in.t)}{cur.out ? ` · 퇴근 ${hm(cur.out.t)}` : ''}. 고친 내용은 원래 값과 함께 남아요.</p>}
+        <div className="grid grid-cols-2 gap-2"><Field label="출근"><input type="time" className={inputCls} value={f.in} onChange={(e) => setF({ ...f, in: e.target.value })} /></Field><Field label="퇴근"><input type="time" className={inputCls} value={f.out} onChange={(e) => setF({ ...f, out: e.target.value })} /></Field></div>
+        <Field label="사유 (필수)"><div className="flex flex-wrap gap-1.5">{REASONS.map((r) => <button key={r} onClick={() => setF({ ...f, reason: r })} className={cx('h-9 rounded-full px-3.5 text-[13px] font-semibold', f.reason === r ? 'bg-ink text-bg' : 'bg-surface')}>{r}</button>)}</div></Field>
+        <Btn kind="primary" size="lg" disabled={!f.reason} onClick={() => { if (!edit) return; s.editAtt(edit.sid, d, { in: f.in ? toMin(f.in) : undefined, out: f.out ? toMin(f.out) : undefined }, f.reason); setEdit(null); show('고쳤어요 · 기록이 남아요'); }}>저장</Btn>
+        {cur && cur.in && cur.out && <p className="mt-3 text-center text-[12.5px] text-faint">현재 근무 {dur(Math.max(0, cur.out.t - cur.in.t))}</p>}
+      </Sheet>
+    </div>
+  );
+}
