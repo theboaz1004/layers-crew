@@ -10,6 +10,9 @@ import { locLabel } from '../../lib/geo';
 import { flagOf, flagTone, lateMin, weekPlanned, isClosed } from '../../lib/derive';
 import type { Shift } from '../../data/seed';
 
+/** 칸 안에 짧게: 10:30 → 10:30, 19:00 → 19 */
+const short = (m: number) => (m % 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}` : `${Math.floor(m / 60)}`);
+
 type Tab = 'roster' | 'req' | 'att';
 export default function ManagerSchedule() {
   const [q, setQ] = useSearchParams();
@@ -49,31 +52,35 @@ function Roster() {
         <Btn kind="soft" size="sm" onClick={() => { const n = s.copyWeek(ymd(addDays(parse(mon), -7)), mon); show(n ? `지난주에서 ${n}칸을 가져왔어요` : '가져올 근무가 없어요'); }}>지난주 복사</Btn>
       </div>
       <PublishBar mon={mon} />
-      <div className="scroll-x -mx-5 mt-3 px-5">
-        <table className="w-full min-w-[760px] border-separate border-spacing-1 text-[12.5px]">
+      <div className="-mx-3 mt-3 sm:mx-0">
+        <table className="w-full table-fixed border-separate border-spacing-[3px] sm:border-spacing-1">
+          <colgroup><col className="w-[50px] sm:w-[110px]" />{days.map((d) => <col key={d} />)}</colgroup>
           <thead><tr>
-            <th className="w-[96px]" />
+            <th />
             {days.map((d) => { const c = count(d), n = need(d); return (
-              <th key={d} className={cx('pb-1 text-center font-semibold', d === today() ? 'text-brand-text' : 'text-sub')}>
-                <div>{DOW[parse(d).getDay()]} <span className="num">{parse(d).getDate()}</span></div>
-                <div className="mt-1">{shut(d) && !c ? <Chip tone="muted">쉬는 날</Chip> : c < n ? <Chip tone="bad">{c}/{n}명</Chip> : <span className="num text-[11px] font-medium text-faint">{c}명</span>}</div>
+              <th key={d} className={cx('pb-1 text-center text-[12px] font-semibold sm:text-[13px]', d === today() ? 'text-brand-text' : 'text-sub')}>
+                <div>{DOW[parse(d).getDay()]}</div>
+                <div className={cx('num text-[13px] sm:text-[14px]', d === today() ? 'text-brand-text' : 'text-ink')}>{parse(d).getDate()}</div>
+                <div className={cx('num mt-0.5 text-[10.5px] font-semibold', shut(d) && !c ? 'text-faint' : c < n ? 'rounded-full bg-bad-soft text-bad' : 'text-faint')}>{shut(d) && !c ? '휴무' : c < n ? `${c}/${n}` : `${c}명`}</div>
               </th>); })}
-            <th className="w-[60px] text-right font-semibold text-sub">주간</th>
           </tr></thead>
           <tbody>{people.map((p) => { const wk = weekPlanned(p.id, s.shifts, mon); return (
             <tr key={p.id}>
-              <td className="pr-1"><div className="flex items-center gap-2"><Avatar name={p.name} color={p.color} size={26} /><b className="truncate text-[13px]">{p.name}</b></div></td>
+              <td className="pr-0.5">
+                <div className="flex items-center gap-2"><span className="hidden sm:inline-flex"><Avatar name={p.name} color={p.color} size={26} /></span>
+                  <div className="min-w-0"><b className="block truncate text-[12.5px] sm:text-[13px]">{p.name}</b><span className={cx('num block text-[10.5px]', p.role === 'part' && wk >= 900 ? 'font-semibold text-warn' : 'text-faint')}>{Math.round(wk / 60)}시간</span></div>
+                </div>
+              </td>
               {days.map((d) => { const x = find(p.id, d), o = off(p.id, d); return (
                 <td key={d} className="p-0">
-                  <button onClick={() => openEdit(p.id, d)} className={cx('num h-[52px] w-full rounded-2xl text-[12px] leading-tight', x ? 'font-semibold text-white' : o ? 'bg-surface2 text-sub' : shut(d) ? 'bg-surface2/60 text-faint' : 'bg-surface text-faint')} style={x ? { background: p.color } : undefined}>
-                    {x ? <>{hm(x.start)}<br />{hm(x.end)}</> : o ? '휴무' : shut(d) ? '·' : '+'}
+                  <button onClick={() => openEdit(p.id, d)} aria-label={`${p.name} ${md(d)}`} className={cx('num flex h-[46px] w-full flex-col items-center justify-center rounded-xl text-[11px] leading-[1.25] sm:h-[52px] sm:rounded-2xl sm:text-[12px]', x ? 'font-semibold text-white' : o ? 'bg-surface2 text-sub' : shut(d) ? 'bg-surface2/60 text-faint' : 'bg-surface text-faint')} style={x ? { background: p.color } : undefined}>
+                    {x ? <><span>{short(x.start)}</span><span className="opacity-80">{short(x.end)}</span></> : o ? '휴무' : shut(d) ? '·' : '+'}
                   </button>
                 </td>); })}
-              <td className="num text-right text-[12px]"><b>{(wk / 60).toFixed(0)}h</b>{p.role === 'part' && wk >= 900 && <div className="text-[10px] text-faint">주 15h↑</div>}</td>
             </tr>); })}</tbody>
         </table>
       </div>
-      <p className="mt-3 text-[12.5px] text-sub">칸을 누르면 근무를 넣거나 고쳐요. 빨간 숫자는 최소 인원보다 적은 날이에요. 쉬는 요일은 설정에서 바꿔요.</p>
+      <p className="mt-3 text-[12.5px] text-sub">칸을 누르면 근무를 넣거나 고쳐요. 빨간 숫자는 최소 인원보다 모자란 날이에요. 이름 아래 숫자는 그 주 근무시간이고, 주황색은 주 15시간 이상이에요.</p>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit ? `${s.staff.find((x) => x.id === edit.staffId)?.name} · ${md(edit.date)} ${DOW[parse(edit.date).getDay()]}` : ''}>
         {edit && shut(edit.date) && <p className="mb-3 rounded-2xl bg-warn-soft px-3.5 py-2.5 text-[13px] text-warn">매장 쉬는 날이에요. 특별히 문을 여는 날이면 그대로 넣어도 돼요.</p>}
         <div className="mb-4 flex flex-wrap gap-1.5">{s.shiftTypes.map((ty) => <button key={ty.id} onClick={() => setF({ ...f, start: ty.start, end: ty.end, brk: ty.brk })} className={cx('h-10 rounded-full px-4 text-[13px] font-semibold', f.start === ty.start && f.end === ty.end ? 'bg-ink text-bg' : 'bg-surface')}>{ty.name} {ty.start}–{ty.end}</button>)}</div>
@@ -177,10 +184,10 @@ function AttLog() {
         {rows.map(({ sh, a, f: fl, p }) => (
           <Card key={sh.id} className="p-4">
             <div className="flex items-center gap-2.5"><Avatar name={p.name} color={p.color} size={30} /><b className="flex-1 text-[15px]">{p.name} <span className="num text-[13px] font-normal text-sub">{hm(sh.start)}–{hm(sh.end)}</span></b><Chip tone={flagTone(fl)}>{fl === '지각' ? `지각 ${lateMin(sh, a)}분` : fl}</Chip></div>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13.5px]"><P label="출근" p={a?.in} /><P label="퇴근" p={a?.out} /></div>
+            <div className="mt-3 flex items-end gap-2"><div className="flex flex-1 flex-wrap gap-x-4 gap-y-1.5 text-[13.5px]"><P label="출근" p={a?.in} /><P label="퇴근" p={a?.out} /></div>
+              {d <= today() && <button className="-mb-1 -mr-1 shrink-0 rounded-full px-2.5 py-1.5 text-[13px] font-semibold text-brand-text" onClick={() => { setF({ in: a?.in ? hm(a.in.t) : hm(sh.start), out: a?.out ? hm(a.out.t) : hm(sh.end), reason: '' }); setEdit({ sid: p.id }); }}>고치기</button>}</div>
             {a?.reminded && a.reminded.length > 0 && <div className="mt-2 text-[12.5px] text-sub">알림: {a.reminded.join(' → ')}</div>}
             {a?.edits.map((e, i) => <div key={i} className="mt-2 rounded-xl bg-bg px-3 py-2 text-[12.5px] text-sub">수정 · {e.at.slice(5)} · {e.reason} (원래 {e.before.in != null ? hm(e.before.in) : '—'}–{e.before.out != null ? hm(e.before.out) : '—'})</div>)}
-            {d <= today() && <Btn kind="soft" size="sm" className="mt-3" onClick={() => { setF({ in: a?.in ? hm(a.in.t) : hm(sh.start), out: a?.out ? hm(a.out.t) : hm(sh.end), reason: '' }); setEdit({ sid: p.id }); }}>기록 고치기</Btn>}
           </Card>))}
       </div>
       <Sheet open={!!edit} onClose={() => setEdit(null)} title="출퇴근 기록 고치기">

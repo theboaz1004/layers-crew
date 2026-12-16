@@ -46,7 +46,7 @@ export default function StaffHome() {
   const workedMin = att?.in ? (att.out ? att.out.t : m) - att.in.t : 0;
 
   return (
-    <Page title={`${me.name.slice(1)}님, 안녕하세요`} sub={`${t.getMonth() + 1}월 ${t.getDate()}일 ${DOW[t.getDay()]}요일`} right={<Link to="/s/me" aria-label="내 정보"><Avatar name={me.name} color={me.color} size={38} /></Link>}>
+    <Page title={`${me.name.length === 3 ? me.name.slice(1) : me.name}님, 안녕하세요`} sub={`${t.getMonth() + 1}월 ${t.getDate()}일 ${DOW[t.getDay()]}요일`} right={<Link to="/s/me" aria-label="내 정보"><Avatar name={me.name} color={me.color} size={38} /></Link>}>
       {preview && <button onClick={() => { setPreview(false); nav('/', { replace: true }); }} className="mb-4 flex w-full items-center justify-between rounded-2xl bg-warn-soft px-4 py-3 text-left text-[13.5px] font-semibold text-warn">관리자 미리 보기 중 · 눌러도 저장되지 않아요<span className="underline">돌아가기</span></button>}
       {LIVE && !preview && <PushCard who="staff" />}
       {late && (

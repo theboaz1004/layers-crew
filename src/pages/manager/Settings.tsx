@@ -42,12 +42,16 @@ export function ShiftTypesEditor() {
   const s = useStore(); const types = s.shiftTypes;
   const set = (i: number, p: Partial<typeof types[number]>) => s.setShiftTypes(types.map((x, j) => j === i ? { ...x, ...p } : x));
   return <div className="space-y-2">{types.map((t, i) => (
-    <Card key={t.id} className="flex items-center gap-2 p-3">
-      <input className="h-11 w-20 rounded-xl bg-bg px-3 text-[15px] font-semibold" value={t.name} onChange={(e) => set(i, { name: e.target.value })} aria-label="이름" />
-      <input type="time" className="h-11 min-w-0 flex-1 rounded-xl bg-bg px-2 text-[14px]" value={t.start} onChange={(e) => set(i, { start: e.target.value })} aria-label="시작" />
-      <span className="text-faint">–</span>
-      <input type="time" className="h-11 min-w-0 flex-1 rounded-xl bg-bg px-2 text-[14px]" value={t.end} onChange={(e) => set(i, { end: e.target.value })} aria-label="끝" />
-      <button className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl text-faint" aria-label={`${t.name} 빼기`} onClick={() => s.setShiftTypes(types.filter((_, j) => j !== i))}><X size={18} /></button>
+    <Card key={t.id} className="p-3">
+      <div className="flex items-center gap-2">
+        <input className="h-10 min-w-0 flex-1 rounded-xl bg-bg px-3 text-[15px] font-semibold" value={t.name} onChange={(e) => set(i, { name: e.target.value })} aria-label="이름" />
+        <button className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-faint" aria-label={`${t.name} 빼기`} onClick={() => s.setShiftTypes(types.filter((_, j) => j !== i))}><X size={18} /></button>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <input type="time" className="h-11 min-w-0 flex-1 rounded-xl bg-bg px-3 text-[15px]" value={t.start} onChange={(e) => set(i, { start: e.target.value })} aria-label="시작" />
+        <span className="text-faint">–</span>
+        <input type="time" className="h-11 min-w-0 flex-1 rounded-xl bg-bg px-3 text-[15px]" value={t.end} onChange={(e) => set(i, { end: e.target.value })} aria-label="끝" />
+      </div>
     </Card>))}
     {types.length === 0 && <p className="px-1 text-[13px] text-sub">시간대가 없어요. 근무표에서 시간을 직접 넣어도 돼요.</p>}
     <Btn kind="soft" size="sm" onClick={() => s.setShiftTypes([...types, { id: 't' + Date.now(), name: '새 근무', start: '12:00', end: '18:00', brk: 30 }])}><Plus size={14} />시간대 추가</Btn>
@@ -61,7 +65,7 @@ export function Settings() {
   const here = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition((p) => { s.setSettings({ lat: p.coords.latitude, lng: p.coords.longitude }); show('지금 위치를 매장 위치로 정했어요'); }, () => show('위치를 받을 수 없어요 · 위치 권한을 확인해 주세요')) : show('이 기기는 위치를 지원하지 않아요');
   const fmt = (base: string) => (m: number) => m < 0 ? `${-m}분 전` : m === 0 ? `${base} 정각` : `${m}분 후`;
   return (
-    <Page back title="매장·출퇴근 설정">
+    <Page back title="매장 설정">
       <Title>쉬는 요일</Title>
       <Card className="p-3"><ClosedDays /><p className="mt-2.5 px-1 text-[12.5px] text-sub">쉬는 날은 근무표에서 회색으로 보이고, 인원 부족 표시를 하지 않아요.</p></Card>
       <Title>휴무 요청 마감일</Title>
@@ -148,7 +152,7 @@ export function Setup() {
         {step === 0 && <>
           <Field label="매장 이름"><input className={inputCls} value={s.settings.storeName} onChange={(e) => s.setSettings({ storeName: e.target.value })} /></Field>
           <Field label="주소"><input className={inputCls} value={s.settings.address} onChange={(e) => s.setSettings({ address: e.target.value })} /></Field>
-          <p className="text-[13px] text-sub">출퇴근 위치 확인에 쓸 매장 위치는 매장 안에서 "출퇴근·알림" 설정의 "지금 위치로"를 한 번 누르면 정해져요.</p>
+          <p className="text-[13px] text-sub">출퇴근 위치 확인에 쓸 매장 위치는 매장 안에서 더보기 › 매장 설정의 "지금 위치로"를 한 번 누르면 정해져요.</p>
         </>}
         {step === 1 && <ShiftTypesEditor />}
         {step === 2 && <><b className="mb-2 block px-1 text-[14px]">쉬는 요일</b><Card className="p-3"><ClosedDays /></Card><b className="mb-2 mt-5 block px-1 text-[14px]">하루 최소 인원</b><Card className="p-3"><MinStaff /></Card></>}

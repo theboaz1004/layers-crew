@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronRight, ListChecks, Megaphone, BookOpen, ChefHat, Receipt, Link2, CalendarOff, Bell, Settings2, Sparkles, FileText, RotateCcw, LogOut, Trash2, Camera } from 'lucide-react';
+import { ChevronRight, ListChecks, Megaphone, BookOpen, ChefHat, Receipt, Link2, Settings2, Sparkles, FileText, RotateCcw, LogOut, Trash2, Camera } from 'lucide-react';
 import { Page } from '../../components/Shell';
 import { Avatar, Btn, Card, Chip, Field, Seg, Sheet, Title, Toggle, inputCls, cx } from '../../components/ui';
 import { useStore, useToast } from '../../store';
@@ -52,7 +52,7 @@ export function More() {
     { t: '매장 운영', items: [
       { to: '/m/more/checklists', i: ListChecks, l: '체크리스트', d: '오픈·마감 항목 고치기' },
       { to: '/m/more/notices', i: Megaphone, l: '공지·인수인계', d: '공지 쓰기, 읽음 확인' },
-      { to: '/m/manual', i: BookOpen, l: '매뉴얼', d: '레시피·대처법·거래처' },
+      { to: '/m/manual', i: BookOpen, l: '매뉴얼', d: '레시피·할인 규칙·대처법·거래처' },
       { to: '/m/ideas', i: ChefHat, l: '메뉴개발', d: '오늘의 아이디어, 레시피 뉴스' },
     ] },
     { t: '근무 기록', items: [
@@ -60,9 +60,7 @@ export function More() {
     ] },
     { t: '설정', items: [
       { to: '/m/more/join', i: Link2, l: '가입 링크', d: '카톡으로 보내는 링크와 QR' },
-      { to: '/m/more/settings', i: CalendarOff, l: '쉬는 요일·근무 시간대', d: '일요일 휴무, 휴무 요청 마감일, 근무 시간대' },
-      { to: '/m/more/settings#alarm', i: Bell, l: '출퇴근·알림', d: '위치 확인, 깜빡함 알림 시간' },
-      { to: '/m/more/settings#share', i: Settings2, l: '직원에게 보일 것', d: '이번 달 근무시간 공개' },
+      { to: '/m/more/settings', i: Settings2, l: '매장 설정', d: '쉬는 요일, 근무 시간대, 출퇴근 알림' },
       ...(LIVE ? [] : [{ to: '/m/setup', i: Sparkles, l: '처음 설정 다시 보기' }, { to: '/o', i: FileText, l: '대표님 요약 미리보기' }]),
     ] },
   ];
@@ -101,9 +99,10 @@ export function ChecklistAdmin() {
       <Card className="mt-4 py-1">{tpl.items.map((it) => { const r = run[it.id]; return (
         <div key={it.id} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
           <div className="min-w-0 flex-1"><div className="text-[15px]">{it.text}</div><div className="text-[12.5px] text-sub">{r ? `${name(r.by)} ${r.at}${r.photo ? ' · 사진 있음' : ''}` : '아직 안 함'}</div></div>
-          <button onClick={() => s.setTpl({ ...tpl, items: tpl.items.map((x) => x.id === it.id ? { ...x, photo: !x.photo } : x) })} className={cx('flex h-9 items-center gap-1 rounded-full px-3 text-[12px] font-semibold', it.photo ? 'bg-brand-soft text-brand-text' : 'bg-surface2 text-faint')} aria-label="사진 필수 바꾸기"><Camera size={14} />{it.photo ? '사진' : '사진 X'}</button>
+          <button onClick={() => s.setTpl({ ...tpl, items: tpl.items.map((x) => x.id === it.id ? { ...x, photo: !x.photo } : x) })} className={cx('flex h-9 items-center gap-1 rounded-full px-3 text-[12px] font-semibold', it.photo ? 'bg-brand-soft text-brand-text' : 'bg-surface2 text-faint')} aria-pressed={it.photo} aria-label="사진 필수 바꾸기"><Camera size={14} />{it.photo ? '사진 필수' : '사진 없이'}</button>
           <button onClick={() => s.setTpl({ ...tpl, items: tpl.items.filter((x) => x.id !== it.id) })} className="rounded-full p-2 text-faint" aria-label="항목 지우기"><Trash2 size={17} /></button>
         </div>); })}</Card>
+      <p className="mt-2 px-1 text-[12.5px] text-faint">카메라 버튼으로 바꿔요. ‘사진 필수’ 항목은 사진을 찍어야 완료돼요.</p>
       <div className="mt-3 flex gap-2"><input className={inputCls} value={txt} onChange={(e) => setTxt(e.target.value)} placeholder="항목 추가 (예: 제빙기 물 채우기)" /><Btn kind="primary" onClick={() => { if (!txt.trim()) return; s.setTpl({ ...tpl, items: [...tpl.items, { id: 'x' + Date.now(), text: txt.trim(), photo: false }] }); setTxt(''); show('추가했어요'); }}>추가</Btn></div>
     </Page>
   );
